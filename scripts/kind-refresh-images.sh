@@ -16,24 +16,22 @@ IMAGES=(
   "$PREFIX/saassoc-worker:$TAG"
 )
 
-# launchd/macOS runners cannot use osxkeychain — isolate docker config
-if [[ -z "${DOCKER_CONFIG:-}" ]]; then
-  export DOCKER_CONFIG="${TMPDIR:-/tmp}/saassoc-docker-$$"
-  mkdir -p "$DOCKER_CONFIG"
-  echo '{}' > "$DOCKER_CONFIG/config.json"
-fi
+# launchd/macOS runners cannot use osxkeychain — never run `docker login`
+export DOCKER_CONFIG="${DOCKER_CONFIG:-${TMPDIR:-/tmp}/saassoc-docker-$$}"
+mkdir -p "$DOCKER_CONFIG"
 
 if [[ -n "${GHCR_TOKEN:-}" ]]; then
-  echo "$GHCR_TOKEN" | docker login ghcr.io -u "${GHCR_USER:-bugrasurucu}" --password-stdin
-elif command -v gh >/dev/null && [[ -z "${CI:-}" ]]; then
+  # shellcheck source=scripts/docker-ghcr-auth.sh
+  source "$ROOT/scripts/docker-ghcr-auth.sh" "${GHCR_USER:-bugrasurucu}" "$GHCR_TOKEN"
+elif command -v gh >/dev/null; then
   TOKEN=$(gh auth token 2>/dev/null || true)
   if [[ -n "$TOKEN" ]]; then
-    echo "$TOKEN" | docker login ghcr.io -u bugrasurucu --password-stdin 2>/dev/null || true
+    source "$ROOT/scripts/docker-ghcr-auth.sh" bugrasurucu "$TOKEN"
   fi
 fi
 
 for img in "${IMAGES[@]}"; do
-  if ! docker pull "$img" 2>/dev/null; then
+  if ! docker pull "$img"; then
     name="${img##*/}"
     name="${name%%:*}"
     case "$name" in

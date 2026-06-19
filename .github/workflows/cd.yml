@@ -137,9 +137,7 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GHCR_USER: ${{ github.actor }}
         run: |
-          mkdir -p "$DOCKER_CONFIG"
-          echo '{}' > "$DOCKER_CONFIG/config.json"
-          chmod +x scripts/kind-refresh-images.sh scripts/staging-smoke.sh
+          chmod +x scripts/kind-refresh-images.sh scripts/staging-smoke.sh scripts/docker-ghcr-auth.sh
           IMAGE_TAG="$IMAGE_TAG" ./scripts/kind-refresh-images.sh
 
       - name: Wait for rollouts
