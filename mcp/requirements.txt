@@ -1,0 +1,4 @@
+fastmcp>=2.0.0
+httpx>=0.28.0
+clickhouse-connect>=0.8.0
+mcp>=1.0.0

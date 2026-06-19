@@ -1,0 +1,143 @@
+# Override host ports if defaults are already in use on your machine.
+# Example: POSTGRES_PORT=5433 REDIS_PORT=6380 docker compose -f infra/docker-compose.yml up -d
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: saassoc
+      POSTGRES_PASSWORD: saassoc_dev
+      POSTGRES_DB: saassoc
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U saassoc"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24-alpine
+    ports:
+      - "${CLICKHOUSE_HTTP_PORT:-8124}:8123"
+      - "${CLICKHOUSE_NATIVE_PORT:-9002}:9000"
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - ./clickhouse/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./clickhouse/config.d:/etc/clickhouse-server/config.d:ro
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    # Docker Desktop (macOS) may block mempolicy syscalls; harmless if warnings persist
+    cap_add:
+      - SYS_NICE
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:8123/ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "${REDIS_PORT:-6380}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # Phase 2 — enable with: docker compose --profile phase2 up -d
+  rabbitmq:
+    profiles: ["phase2"]
+    image: rabbitmq:3-management-alpine
+    ports:
+      - "${RABBITMQ_PORT:-5673}:5672"
+      - "${RABBITMQ_MGMT_PORT:-15673}:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: saassoc
+      RABBITMQ_DEFAULT_PASS: saassoc_dev
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  vector:
+    image: timberio/vector:0.41.1-alpine
+    volumes:
+      - ./vector/vector.toml:/etc/vector/vector.toml:ro
+      - ./vector/samples:/samples:ro
+    ports:
+      - "${VECTOR_API_PORT:-8686}:8686"
+      - "${VECTOR_HTTP_PORT:-9001}:9001"
+      - "${VECTOR_SENTINEL_PORT:-9002}:9002"
+      - "${VECTOR_SPLUNK_PORT:-9003}:9003"
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    command: ["--config", "/etc/vector/vector.toml"]
+
+  agent:
+    build:
+      context: ../apps/agent
+      dockerfile: Dockerfile
+    ports:
+      - "${AGENT_PORT:-8000}:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://saassoc:saassoc_dev@postgres:5432/saassoc
+      CLICKHOUSE_URL: http://clickhouse:8123
+      REDIS_URL: redis://redis:6379/0
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      VIRUSTOTAL_API_KEY: ${VIRUSTOTAL_API_KEY:-}
+      ABUSEIPDB_API_KEY: ${ABUSEIPDB_API_KEY:-}
+      WAZUH_API_URL: ${WAZUH_API_URL:-http://host.docker.internal:55000}
+      WAZUH_API_USER: ${WAZUH_API_USER:-}
+      WAZUH_API_PASSWORD: ${WAZUH_API_PASSWORD:-}
+      THEHIVE_URL: ${THEHIVE_URL:-}
+      THEHIVE_API_KEY: ${THEHIVE_API_KEY:-}
+      JIRA_URL: ${JIRA_URL:-}
+      JIRA_EMAIL: ${JIRA_EMAIL:-}
+      RABBITMQ_URL: ${RABBITMQ_URL:-}
+      INVESTIGATION_WORKER_MODE: ${INVESTIGATION_WORKER_MODE:-embedded}
+      RULES_ADMIN_SECRET: ${RULES_ADMIN_SECRET:-}
+      WRITE_MCP_ENABLED: ${WRITE_MCP_ENABLED:-false}
+      WRITE_MCP_APPROVAL_SECRET: ${WRITE_MCP_APPROVAL_SECRET:-}
+      AGENT_API_KEY: ${AGENT_API_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ../apps/agent:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  # Phase 2 — external investigation worker (requires rabbitmq profile)
+  worker:
+    profiles: ["phase2"]
+    build:
+      context: ..
+      dockerfile: apps/worker/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+asyncpg://saassoc:saassoc_dev@postgres:5432/saassoc
+      CLICKHOUSE_URL: http://clickhouse:8123
+      RABBITMQ_URL: amqp://saassoc:saassoc_dev@rabbitmq:5672/
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      INVESTIGATION_WORKER_MODE: external
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    command: python -m worker.main
+
+volumes:
+  postgres_data:
+  clickhouse_data:

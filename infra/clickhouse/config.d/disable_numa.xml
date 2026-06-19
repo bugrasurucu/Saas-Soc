@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<clickhouse>
+    <!-- Docker Desktop on macOS blocks NUMA syscalls; disable to avoid mempolicy noise -->
+    <use_numa_interleave>0</use_numa_interleave>
+</clickhouse>

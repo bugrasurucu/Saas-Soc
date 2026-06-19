@@ -1,0 +1,13 @@
+{
+  "tenant_id": "00000000-0000-0000-0000-000000000001",
+  "VendorOriginalId": "sentinel-alert-001",
+  "AlertName": "Suspicious PowerShell execution",
+  "Severity": "High",
+  "TimeGenerated": "2026-06-19T10:15:00Z",
+  "Entities": [
+    { "Type": "ip", "Address": "10.20.30.40" },
+    { "Type": "ip", "Address": "192.168.1.50" },
+    { "Type": "account", "Name": "svc_backup" }
+  ],
+  "Description": "Encoded PowerShell command detected on endpoint"
+}

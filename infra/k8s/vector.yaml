@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vector
+  namespace: saassoc
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vector
+  template:
+    metadata:
+      labels:
+        app: vector
+    spec:
+      containers:
+        - name: vector
+          image: timberio/vector:0.41.1-alpine
+          args: ["--config", "/etc/vector/vector.toml"]
+          ports:
+            - containerPort: 9001
+            - containerPort: 9002
+            - containerPort: 9003
+          volumeMounts:
+            - name: vector-config
+              mountPath: /etc/vector
+      volumes:
+        - name: vector-config
+          configMap:
+            name: vector-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vector-ingest
+  namespace: saassoc
+spec:
+  selector:
+    app: vector
+  ports:
+    - name: wazuh
+      port: 9001
+      targetPort: 9001
+    - name: sentinel
+      port: 9002
+      targetPort: 9002
+    - name: splunk
+      port: 9003
+      targetPort: 9003

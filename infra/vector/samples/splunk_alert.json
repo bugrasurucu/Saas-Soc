@@ -1,0 +1,12 @@
+{
+  "tenant_id": "00000000-0000-0000-0000-000000000001",
+  "result": {
+    "severity": "high",
+    "_time": "2026-06-19T10:20:00Z",
+    "rule_name": "ESCU - Suspicious Process - Rule",
+    "src_ip": "172.16.0.88",
+    "dest_ip": "10.0.0.12",
+    "user": "admin",
+    "message": "Suspicious process spawned from Office macro"
+  }
+}

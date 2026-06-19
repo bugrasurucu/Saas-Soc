@@ -1,0 +1,68 @@
+pipeline {
+    agent any
+
+    environment {
+        REGISTRY = 'saassoc'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Agent tests') {
+            steps {
+                dir('apps/agent') {
+                    sh '''
+                        python3 -m venv .venv || true
+                        . .venv/bin/activate
+                        pip install -q -r requirements.txt
+                        pytest -q
+                    '''
+                }
+            }
+        }
+
+        stage('Worker tests') {
+            steps {
+                dir('apps/worker') {
+                    sh '''
+                        python3 -m venv .venv || true
+                        . .venv/bin/activate
+                        pip install -q -r ../agent/requirements.txt -r requirements.txt
+                        python -c "import worker.main"
+                    '''
+                }
+            }
+        }
+
+        stage('Web build') {
+            steps {
+                dir('apps/web') {
+                    sh '''
+                        npm ci
+                        npm run build
+                    '''
+                }
+            }
+        }
+
+        stage('Docker images') {
+            when { branch 'main' }
+            steps {
+                sh '''
+                    docker compose -f infra/docker-compose.yml build agent
+                    docker compose -f infra/docker-compose.yml --profile phase2 build worker
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            cleanWs()
+        }
+    }
+}

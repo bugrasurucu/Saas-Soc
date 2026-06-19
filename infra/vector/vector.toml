@@ -1,0 +1,208 @@
+data_dir = "/var/lib/vector"
+
+[api]
+enabled = true
+address = "0.0.0.0:8686"
+
+# --- Wazuh ---
+[sources.wazuh_http]
+type = "http_server"
+address = "0.0.0.0:9001"
+encoding = "json"
+path = "/alerts"
+
+[sources.wazuh_file]
+type = "file"
+include = ["/samples/wazuh_alert.json"]
+read_from = "beginning"
+ignore_checkpoints = true
+
+# --- Microsoft Sentinel ---
+[sources.sentinel_http]
+type = "http_server"
+address = "0.0.0.0:9002"
+encoding = "json"
+path = "/alerts"
+
+[sources.sentinel_file]
+type = "file"
+include = ["/samples/sentinel_alert.json"]
+read_from = "beginning"
+ignore_checkpoints = true
+
+# --- Splunk ---
+[sources.splunk_http]
+type = "http_server"
+address = "0.0.0.0:9003"
+encoding = "json"
+path = "/alerts"
+
+[sources.splunk_file]
+type = "file"
+include = ["/samples/splunk_alert.json"]
+read_from = "beginning"
+ignore_checkpoints = true
+
+[transforms.to_ocsf_wazuh]
+type = "remap"
+inputs = ["wazuh_http", "wazuh_file"]
+source = '''
+tenant_id = to_string!(get(., ["tenant_id"]) ?? "00000000-0000-0000-0000-000000000001")
+
+raw_rule = get(., ["rule"]) ?? {}
+rule = if is_object(raw_rule) { raw_rule } else { {} }
+
+raw_data = get(., ["data"]) ?? {}
+data = if is_object(raw_data) { raw_data } else { {} }
+
+raw_json = encode_json(.)
+severity_id = to_int!(get(rule, ["level"]) ?? 5)
+parsed_time, parse_err = parse_timestamp(get(., ["timestamp"]) ?? to_string(now()), format: "%+")
+event_time = if parse_err == null {
+  to_unix_timestamp(parsed_time, unit: "milliseconds")
+} else {
+  to_unix_timestamp(now(), unit: "milliseconds")
+}
+message = to_string!(get(rule, ["description"]) ?? "Security alert")
+src_ip = to_string!(get(data, ["srcip"]) ?? "")
+dst_ip = to_string!(get(data, ["dstip"]) ?? "")
+user_name = to_string!(get(data, ["srcuser"]) ?? "")
+file_hash = to_string!(get(data, ["md5"]) ?? "")
+alert_rule = to_string!(get(rule, ["id"]) ?? "")
+
+. = {
+  "tenant_id": tenant_id,
+  "class_uid": 2004,
+  "category_uid": 2,
+  "activity_id": 1,
+  "severity_id": severity_id,
+  "time": event_time,
+  "message": message,
+  "raw_json": raw_json,
+  "src_ip": src_ip,
+  "dst_ip": dst_ip,
+  "user_name": user_name,
+  "file_hash": file_hash,
+  "alert_rule": alert_rule
+}
+'''
+
+[transforms.to_ocsf_sentinel]
+type = "remap"
+inputs = ["sentinel_http", "sentinel_file"]
+source = '''
+tenant_id = to_string!(get(., ["tenant_id"]) ?? "00000000-0000-0000-0000-000000000001")
+raw_json = encode_json(.)
+
+sev_map = {"Informational": 2, "Low": 4, "Medium": 6, "High": 8, "Critical": 10}
+sev_label = to_string!(get(., ["Severity"]) ?? "Medium")
+severity_id = get(sev_map, [sev_label]) ?? 6
+
+parsed_time, parse_err = parse_timestamp(get(., ["TimeGenerated"]) ?? to_string(now()), format: "%+")
+event_time = if parse_err == null {
+  to_unix_timestamp(parsed_time, unit: "milliseconds")
+} else {
+  to_unix_timestamp(now(), unit: "milliseconds")
+}
+
+entities = get(., ["Entities"]) ?? []
+src_ip = ""
+dst_ip = ""
+user_name = ""
+if is_array(entities) {
+  for_each(entities) -> |_, ent| {
+    if is_object(ent) {
+      t = to_string!(get(ent, ["Type"]) ?? "")
+      if t == "ip" && src_ip == "" {
+        src_ip = to_string!(get(ent, ["Address"]) ?? "")
+      } else if t == "ip" {
+        dst_ip = to_string!(get(ent, ["Address"]) ?? "")
+      } else if t == "account" {
+        user_name = to_string!(get(ent, ["Name"]) ?? "")
+      }
+    }
+  }
+}
+
+message = to_string!(get(., ["Description"]) ?? get(., ["AlertName"]) ?? "Sentinel alert")
+alert_rule = to_string!(get(., ["VendorOriginalId"]) ?? "")
+
+. = {
+  "tenant_id": tenant_id,
+  "class_uid": 2004,
+  "category_uid": 2,
+  "activity_id": 1,
+  "severity_id": severity_id,
+  "time": event_time,
+  "message": message,
+  "raw_json": raw_json,
+  "src_ip": src_ip,
+  "dst_ip": dst_ip,
+  "user_name": user_name,
+  "file_hash": "",
+  "alert_rule": alert_rule
+}
+'''
+
+[transforms.to_ocsf_splunk]
+type = "remap"
+inputs = ["splunk_http", "splunk_file"]
+source = '''
+tenant_id = to_string!(get(., ["tenant_id"]) ?? "00000000-0000-0000-0000-000000000001")
+raw_json = encode_json(.)
+
+result = get(., ["result"]) ?? {}
+row = if is_object(result) { result } else { . }
+
+sev_map = {"low": 4, "medium": 6, "high": 8, "critical": 10}
+sev_label = downcase(to_string!(get(row, ["severity"]) ?? "medium"))
+severity_id = get(sev_map, [sev_label]) ?? 6
+
+parsed_time, parse_err = parse_timestamp(get(row, ["_time"]) ?? to_string(now()), format: "%+")
+event_time = if parse_err == null {
+  to_unix_timestamp(parsed_time, unit: "milliseconds")
+} else {
+  to_unix_timestamp(now(), unit: "milliseconds")
+}
+
+message = to_string!(get(row, ["message"]) ?? get(row, ["rule_name"]) ?? "Splunk alert")
+src_ip = to_string!(get(row, ["src_ip"]) ?? "")
+dst_ip = to_string!(get(row, ["dest_ip"]) ?? "")
+user_name = to_string!(get(row, ["user"]) ?? "")
+alert_rule = to_string!(get(row, ["rule_name"]) ?? "")
+
+. = {
+  "tenant_id": tenant_id,
+  "class_uid": 2004,
+  "category_uid": 2,
+  "activity_id": 1,
+  "severity_id": severity_id,
+  "time": event_time,
+  "message": message,
+  "raw_json": raw_json,
+  "src_ip": src_ip,
+  "dst_ip": dst_ip,
+  "user_name": user_name,
+  "file_hash": "",
+  "alert_rule": alert_rule
+}
+'''
+
+[sinks.clickhouse]
+type = "clickhouse"
+inputs = ["to_ocsf_wazuh", "to_ocsf_sentinel", "to_ocsf_splunk"]
+endpoint = "http://clickhouse:8123"
+database = "saassoc"
+table = "ocsf_events"
+compression = "gzip"
+skip_unknown_fields = true
+
+[sinks.clickhouse.encoding]
+only_fields = [
+  "tenant_id", "class_uid", "category_uid", "activity_id", "severity_id",
+  "time", "message", "raw_json", "src_ip", "dst_ip", "user_name",
+  "file_hash", "alert_rule"
+]
+
+[sinks.clickhouse.healthcheck]
+enabled = true

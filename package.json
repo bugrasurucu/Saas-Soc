@@ -1,0 +1,13 @@
+{
+  "name": "saassoc",
+  "private": true,
+  "workspaces": ["apps/web"],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=web",
+    "dev:web:clean": "npm run dev:clean --workspace=web",
+    "dev:agent": "cd apps/agent && uvicorn app.main:app --reload",
+    "test:agent": "cd apps/agent && pytest -v",
+    "infra:up": "docker compose -f infra/docker-compose.yml up -d",
+    "infra:down": "docker compose -f infra/docker-compose.yml down"
+  }
+}

@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<clickhouse>
+    <!-- Required for other Docker containers to reach HTTP port 8123 -->
+    <listen_host>0.0.0.0</listen_host>
+</clickhouse>

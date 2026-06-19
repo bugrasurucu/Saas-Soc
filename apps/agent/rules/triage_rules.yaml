@@ -1,0 +1,81 @@
+# Bounded reasoning rules — applied before LLM ReAct loop
+# See ADR-005
+
+rules:
+  - id: known_scanner_ip
+    description: Auto-close alerts from known vulnerability scanner IPs
+    conditions:
+      src_ip_in:
+        - "192.168.1.1"
+        - "10.0.0.1"
+    action:
+      verdict: false_positive
+      reason: "Source IP matches known vulnerability scanner allowlist"
+
+  - id: low_severity_info
+    description: Auto-close informational low-severity alerts
+    conditions:
+      severity_id_lte: 3
+    action:
+      verdict: false_positive
+      reason: "Severity level 3 or below — informational only"
+
+  - id: demo_scanner_rule
+    description: Demo rule — close alerts from common internal scanner range
+    conditions:
+      src_ip_prefix: "192.168.1."
+      severity_id_lte: 5
+    action:
+      verdict: false_positive
+      reason: "Internal scanner subnet with low severity — routine activity"
+
+  - id: known_demo_rule_id
+    description: Demo Wazuh rule 100001 with no malicious IOCs
+    conditions:
+      alert_rule_in:
+        - "100001"
+      severity_id_lte: 10
+    action:
+      verdict: needs_review
+      reason: "Demo suspicious-process rule — escalate for analyst review with context"
+
+  - id: external_src_high_severity
+    description: High severity from external IP — likely true positive
+    conditions:
+      severity_id_gte: 12
+      src_ip_prefix: "203."
+    action:
+      verdict: true_positive
+      reason: "Critical severity alert originating from external address space"
+
+  - id: internal_dst_high_severity
+    description: Escalate high-severity alerts targeting internal assets
+    conditions:
+      severity_id_gte: 10
+      dst_ip_prefix: "10."
+    action:
+      verdict: needs_review
+      reason: "High severity alert targeting internal network segment"
+
+  - id: missing_file_hash_info
+    description: Info-level process alert without file hash — low risk
+    conditions:
+      severity_id_lte: 5
+      message_contains: "process"
+    action:
+      verdict: false_positive
+      reason: "Low severity process alert without file hash indicator"
+
+  - id: service_account_login
+    description: Service account authentication on internal host
+    conditions:
+      user_name_prefix: "svc_"
+      dst_ip_prefix: "10."
+      severity_id_lte: 7
+    action:
+      verdict: false_positive
+      reason: "Service account activity on internal segment within normal severity"
+
+default_action:
+  proceed_to_llm: true
+  reason: "No deterministic rule matched — LLM triage required"

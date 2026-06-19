@@ -1,0 +1,50 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: saassoc
+  namespace: saassoc
+  annotations:
+    kubernetes.io/ingress.class: nginx
+spec:
+  rules:
+    - host: app.saassoc.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80
+          - path: /api/agent
+            pathType: Prefix
+            backend:
+              service:
+                name: agent
+                port:
+                  number: 8000
+    - host: ingest.saassoc.local
+      http:
+        paths:
+          - path: /wazuh
+            pathType: Prefix
+            backend:
+              service:
+                name: vector-ingest
+                port:
+                  number: 9001
+          - path: /sentinel
+            pathType: Prefix
+            backend:
+              service:
+                name: vector-ingest
+                port:
+                  number: 9002
+          - path: /splunk
+            pathType: Prefix
+            backend:
+              service:
+                name: vector-ingest
+                port:
+                  number: 9003
