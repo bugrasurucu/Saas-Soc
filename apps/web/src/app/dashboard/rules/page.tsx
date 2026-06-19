@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import { getTenantContext } from "@/lib/auth/tenant";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -7,12 +8,16 @@ import { RulesEditor } from "./RulesEditor";
 export const revalidate = 0;
 
 export default async function RulesPage() {
+  const ctx = await getTenantContext();
   let rules;
   let initialYaml = "";
   const rulesAdminSecret = process.env.RULES_ADMIN_SECRET;
 
   try {
-    [rules, { yaml: initialYaml }] = await Promise.all([api.rules(), api.rulesYaml()]);
+    [rules, { yaml: initialYaml }] = await Promise.all([
+      api.rules(ctx.tenantId),
+      api.rulesYaml(ctx.tenantId),
+    ]);
   } catch {
     rules = { rules: [], default_action: {} };
     initialYaml = "rules: []\ndefault_action:\n  proceed_to_llm: true\n";
@@ -24,10 +29,14 @@ export default async function RulesPage() {
     <div className="space-y-8">
       <PageHeader
         title="Bounded rules"
-        description="Deterministic YAML filters applied before any LLM triage — design, validate, and dry-run rules here."
+        description={`Deterministic YAML for ${ctx.tenantName} — applied before LLM triage.`}
       />
 
-      <RulesEditor initialYaml={initialYaml} rulesAdminSecret={rulesAdminSecret} />
+      <RulesEditor
+        initialYaml={initialYaml}
+        rulesAdminSecret={rulesAdminSecret}
+        tenantId={ctx.tenantId}
+      />
 
       <div>
         <h2 className="mb-4 text-sm font-medium text-muted-foreground">Active rules ({ruleList.length})</h2>

@@ -25,7 +25,9 @@ Options considered:
 - Web dashboard gets **RulesEditor** (YAML + validate + dry-run against sample event).
 - Optional `RULES_ADMIN_SECRET` header for writes in production.
 
-**Deferred:** Per-tenant rules in Postgres (Option B) until Clerk → tenant RBAC lands (Faz 2 completion).
+**Superseded for tenant scope:** Per-tenant rules now in Postgres — see ADR-0014. File-backed rules remain global default/fallback.
+
+**Deferred:** Rule versioning and approval workflow.
 
 ## Consequences
 

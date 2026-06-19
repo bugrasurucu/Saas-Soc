@@ -49,6 +49,7 @@ jobs:
           PGPASSWORD=saassoc_dev psql -h localhost -U saassoc -d saassoc -f infra/postgres/init.sql
           PGPASSWORD=saassoc_dev psql -h localhost -U saassoc -d saassoc -f infra/postgres/migrations/002_billing.sql
           PGPASSWORD=saassoc_dev psql -h localhost -U saassoc -d saassoc -f infra/postgres/migrations/003_clerk_tenants.sql
+          PGPASSWORD=saassoc_dev psql -h localhost -U saassoc -d saassoc -f infra/postgres/migrations/004_tenant_rules.sql
 
       - name: Pytest
         working-directory: apps/agent

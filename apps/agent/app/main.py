@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from typing import Any, Optional
 from uuid import UUID
 
-from fastapi import FastAPI, HTTPException, Header
+from fastapi import FastAPI, HTTPException, Header, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -327,15 +327,19 @@ async def create_integration(tenant_id: UUID, payload: IntegrationCreate) -> dic
 
 
 @app.get("/api/v1/rules")
-async def get_triage_rules() -> dict[str, Any]:
-    from app.agents.bounded_rules import load_rules
-    return load_rules()
+async def get_triage_rules(tenant_id: Optional[str] = Query(default=None)) -> dict[str, Any]:
+    from app.rules.store import fetch_rules_config
+
+    tid = tenant_id or settings.demo_tenant_id
+    return await fetch_rules_config(tid)
 
 
 @app.get("/api/v1/rules/yaml")
-async def get_triage_rules_yaml() -> dict[str, str]:
-    from app.agents.bounded_rules import RULES_PATH
-    return {"yaml": RULES_PATH.read_text(encoding="utf-8")}
+async def get_triage_rules_yaml(tenant_id: Optional[str] = Query(default=None)) -> dict[str, str]:
+    from app.rules.store import fetch_rules_yaml
+
+    tid = tenant_id or settings.demo_tenant_id
+    return {"yaml": await fetch_rules_yaml(tid)}
 
 
 class RulesYamlPayload(BaseModel):
@@ -362,20 +366,23 @@ async def validate_triage_rules(payload: RulesYamlPayload) -> dict[str, Any]:
 @app.put("/api/v1/rules")
 async def update_triage_rules(
     payload: RulesYamlPayload,
+    tenant_id: Optional[str] = Query(default=None),
     x_rules_admin_secret: Optional[str] = Header(default=None),
 ) -> dict[str, Any]:
-    from app.agents.bounded_rules import parse_rules_yaml, save_rules
+    from app.agents.bounded_rules import parse_rules_yaml
+    from app.rules.store import save_rules_for_tenant
 
     secret = settings.rules_admin_secret
     if secret and x_rules_admin_secret != secret:
         raise HTTPException(403, "Invalid rules admin secret")
 
+    tid = tenant_id or settings.demo_tenant_id
     try:
         config = parse_rules_yaml(payload.yaml)
-        save_rules(config)
+        await save_rules_for_tenant(tid, config)
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
-    return {"status": "saved", "rule_count": len(config.get("rules", []))}
+    return {"status": "saved", "tenant_id": tid, "rule_count": len(config.get("rules", []))}
 
 
 @app.post("/api/v1/rules/evaluate")

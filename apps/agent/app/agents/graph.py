@@ -103,7 +103,10 @@ async def supervisor_node(state: InvestigationState) -> InvestigationState:
 async def bounded_rules_node(state: InvestigationState) -> InvestigationState:
     step = state.get("step", 0) + 1
     event = state.get("event", {})
-    result = evaluate_rules(event)
+    from app.rules.store import fetch_rules_config
+
+    config = await fetch_rules_config(state["tenant_id"])
+    result = evaluate_rules(event, config=config)
     if result:
         await _log_audit(
             state["tenant_id"], state["investigation_id"], "bounded_rules", step,

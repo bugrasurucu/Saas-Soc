@@ -73,6 +73,12 @@ CREATE TABLE investigation_jobs (
 CREATE INDEX idx_investigation_jobs_status ON investigation_jobs(status) WHERE status = 'pending';
 CREATE INDEX idx_investigation_jobs_tenant ON investigation_jobs(tenant_id);
 
+CREATE TABLE tenant_rules (
+    tenant_id UUID PRIMARY KEY REFERENCES tenants(id) ON DELETE CASCADE,
+    rules_yaml TEXT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- Seed demo tenant
 INSERT INTO tenants (id, name, slug, subscription_status, investigation_quota_monthly, onboarding_completed) VALUES
     ('00000000-0000-0000-0000-000000000001', 'Demo MSSP', 'demo-mssp', 'active', 10000, true);

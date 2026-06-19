@@ -101,8 +101,8 @@ export const api = {
     ),
   auditTrail: (jobId: string, tenantId?: string) =>
     fetchAgent<AuditEntry[]>(`/investigations/${jobId}/audit`, { tenantId }),
-  rules: () => fetchAgent<Record<string, unknown>>("/rules"),
-  rulesYaml: () => fetchAgent<{ yaml: string }>("/rules/yaml"),
+  rules: (tenantId?: string) => fetchAgent<Record<string, unknown>>("/rules", { tenantId }),
+  rulesYaml: (tenantId?: string) => fetchAgent<{ yaml: string }>("/rules/yaml", { tenantId }),
   billing: (tenantId?: string) =>
     fetchAgent<BillingInfo>(`/billing${tenantId ? `?tenant_id=${tenantId}` : ""}`),
   createTenant: (name: string, slug: string) =>

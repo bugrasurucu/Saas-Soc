@@ -24,10 +24,13 @@ type EvaluateResult = {
 export function RulesEditor({
   initialYaml,
   rulesAdminSecret,
+  tenantId,
 }: {
   initialYaml: string;
   rulesAdminSecret?: string;
+  tenantId: string;
 }) {
+  const tenantQuery = `?tenant_id=${encodeURIComponent(tenantId)}`;
   const [yaml, setYaml] = useState(initialYaml);
   const [eventJson, setEventJson] = useState(SAMPLE_EVENT);
   const [errors, setErrors] = useState<string[]>([]);
@@ -40,7 +43,7 @@ export function RulesEditor({
     setLoading("validate");
     setStatus(null);
     try {
-      const res = await fetch("/api/agent/rules/validate", {
+      const res = await fetch(`/api/agent/rules/validate${tenantQuery}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ yaml }),
@@ -62,7 +65,7 @@ export function RulesEditor({
       if (rulesAdminSecret) {
         headers["X-Rules-Admin-Secret"] = rulesAdminSecret;
       }
-      const res = await fetch("/api/agent/rules", {
+      const res = await fetch(`/api/agent/rules${tenantQuery}`, {
         method: "PUT",
         headers,
         body: JSON.stringify({ yaml }),
@@ -85,7 +88,7 @@ export function RulesEditor({
     setStatus(null);
     try {
       const event = JSON.parse(eventJson);
-      const res = await fetch("/api/agent/rules/evaluate", {
+      const res = await fetch(`/api/agent/rules/evaluate${tenantQuery}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ yaml, event }),
@@ -109,8 +112,8 @@ export function RulesEditor({
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Rule editor</CardTitle>
           <CardDescription>
-            Edit bounded reasoning YAML. Validate before save. Changes apply immediately to new
-            investigations (shared rules file — per-tenant rules in a later phase).
+            Edit bounded reasoning YAML for this tenant. Validate before save. Changes apply to new
+            investigations for this tenant only; other tenants use their own rules or the global default.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
