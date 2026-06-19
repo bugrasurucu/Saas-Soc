@@ -7,7 +7,9 @@
 | `k8s-prepare-staging.sh` | kind self-contained staging deploy |
 | `kind-refresh-images.sh` | GHCR/local image → kind load |
 | `staging-smoke.sh` | E2E: health + ingest + investigation |
-| `port-forward-staging.sh` | Ingress :8080 + web :3002 + agent :8001 (`STAGING_*_PORT` overrides) |
+| `port-forward-staging.sh` | Ingress :8080 + web :3002 + agent :8001 (foreground) |
+| `staging-connect.sh` | Aynı port-forward'lar arka planda (idempotent) |
+| `staging-disconnect.sh` | `staging-connect.sh` process'lerini durdur |
 | `local-staging-access.sh` | Pod durumu + erişim notları |
 | `sync-wiki.sh` | `wiki/` → GitHub Wiki |
 | `install-actions-runner.sh` | Self-hosted runner kurulumu |
@@ -24,7 +26,8 @@ npm run dev:web:clean
 ```bash
 ./scripts/k8s-prepare-staging.sh
 ./scripts/staging-smoke.sh
-./scripts/port-forward-staging.sh
+./scripts/staging-connect.sh    # background
+# veya ./scripts/port-forward-staging.sh   # foreground
 ```
 
 **GitHub Actions → kind:**

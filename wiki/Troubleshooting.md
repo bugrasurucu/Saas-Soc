@@ -87,7 +87,7 @@ Script artık her zaman in-cluster DNS kullanır (`postgres:5432`).
 | Port 80 timeout | Port-forward **8080** — URL: `http://staging.app.saassoc.io:8080` |
 | Hosts istemiyorum | `http://localhost:8080` (ingress `localhost` host) |
 | `127.0.0.1:8080` 404 | Ingress IP host desteklemez — `localhost:8080` veya `:3002` kullan |
-| Port-forward düştü | Pod rollout sonrası normal — `./scripts/port-forward-staging.sh` |
+| Port-forward düştü | Pod rollout sonrası normal — `./scripts/staging-connect.sh` |
 
 ## Port-forward lost connection to pod
 
