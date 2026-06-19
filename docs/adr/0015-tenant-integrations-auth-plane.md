@@ -20,7 +20,8 @@ Senior-architect: stay modular monolith; use **hexagonal-style resolver** — te
 | Resolver | `app/integrations/resolver.py` — `fetch_integration_config` + credential helpers |
 | TheHive config | `{ "url", "api_key" }` |
 | Jira config | `{ "base_url", "email", "api_token", "issue_key" }` |
-| Fallback | `THEHIVE_*` / `JIRA_*` env on agent for local dev |
+| Wazuh config | `{ "api_url", "username", "password" }` — MCP enrichment path |
+| Fallback | `THEHIVE_*` / `JIRA_*` / `WAZUH_*` env on agent for local dev |
 
 ```mermaid
 flowchart LR

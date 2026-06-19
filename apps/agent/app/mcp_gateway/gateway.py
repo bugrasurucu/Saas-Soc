@@ -73,8 +73,12 @@ class MCPGateway:
 
         try:
             if server == "wazuh":
+                from app.integrations.resolver import fetch_integration_config, resolve_wazuh_credentials
                 from mcp_servers.wazuh import handle_tool
-                result = await handle_tool(tool, params)
+
+                tenant_config = await fetch_integration_config(tenant_id, "wazuh")
+                wazuh_credentials = resolve_wazuh_credentials(tenant_config)
+                result = await handle_tool(tool, params, wazuh_cfg=wazuh_credentials)
             elif server == "threat-intel":
                 from mcp_servers.threat_intel import handle_tool
                 result = await handle_tool(tool, params)

@@ -25,6 +25,7 @@ Modular monorepo with phase-gated capability rollout:
 
 - ✅ Per-tenant bounded rules in Postgres (`tenant_rules`, ADR-0014)
 - ✅ Tenant integration resolver → TheHive/Jira publish (ADR-0015)
+- ✅ Wazuh MCP enrichment uses tenant `integrations` row
 - 🔄 Clerk + Stripe secrets in staging (build + runtime); Anthropic LLM key
 
 ## Deferred (post-roadmap)

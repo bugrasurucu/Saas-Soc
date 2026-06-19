@@ -1,5 +1,5 @@
 from app.config import settings
-from app.integrations.resolver import resolve_jira_credentials, resolve_thehive_credentials
+from app.integrations.resolver import resolve_jira_credentials, resolve_thehive_credentials, resolve_wazuh_credentials
 
 
 def test_resolve_thehive_prefers_tenant_config(monkeypatch):
@@ -47,3 +47,29 @@ def test_resolve_jira_legacy_settings_url(monkeypatch):
     assert email == "legacy@acme.com"
     assert token == "legacy-tok"
     assert issue == "SEC-9"
+
+
+def test_resolve_wazuh_prefers_tenant_config(monkeypatch):
+    monkeypatch.setattr(settings, "wazuh_api_url", "https://global:55000")
+    monkeypatch.setattr(settings, "wazuh_api_user", "global")
+    monkeypatch.setattr(settings, "wazuh_api_password", "global-pass")
+
+    cfg = resolve_wazuh_credentials(
+        {"api_url": "https://tenant:55000/", "username": "tenant", "password": "secret"}
+    )
+    assert cfg == {
+        "api_url": "https://tenant:55000",
+        "username": "tenant",
+        "password": "secret",
+    }
+
+
+def test_resolve_wazuh_falls_back_to_settings(monkeypatch):
+    monkeypatch.setattr(settings, "wazuh_api_url", "https://global:55000/")
+    monkeypatch.setattr(settings, "wazuh_api_user", "global")
+    monkeypatch.setattr(settings, "wazuh_api_password", "global-pass")
+
+    cfg = resolve_wazuh_credentials({})
+    assert cfg["api_url"] == "https://global:55000"
+    assert cfg["username"] == "global"
+    assert cfg["password"] == "global-pass"

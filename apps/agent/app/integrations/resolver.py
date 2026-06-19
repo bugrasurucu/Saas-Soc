@@ -23,13 +23,23 @@ async def fetch_integration_config(tenant_id: str, integ_type: str) -> dict[str,
 
     async with async_session() as session:
         result = await session.execute(
-            select(Integration.config).where(
+            select(Integration.config)
+            .where(
                 Integration.tenant_id == tid,
                 Integration.type == integ_type,
             )
+            .order_by(Integration.updated_at.desc())
+            .limit(1)
         )
         row = result.scalar_one_or_none()
         return dict(row) if isinstance(row, dict) else {}
+
+
+def resolve_wazuh_credentials(tenant_config: dict[str, Any]) -> dict[str, str]:
+    api_url = (tenant_config.get("api_url") or settings.wazuh_api_url or "").rstrip("/")
+    username = str(tenant_config.get("username") or settings.wazuh_api_user or "")
+    password = str(tenant_config.get("password") or settings.wazuh_api_password or "")
+    return {"api_url": api_url, "username": username, "password": password}
 
 
 def resolve_thehive_credentials(tenant_config: dict[str, Any]) -> tuple[str, str]:

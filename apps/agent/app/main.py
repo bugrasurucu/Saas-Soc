@@ -316,6 +316,21 @@ async def create_tenant(payload: TenantCreate) -> dict[str, Any]:
 @app.post("/api/v1/tenants/{tenant_id}/integrations")
 async def create_integration(tenant_id: UUID, payload: IntegrationCreate) -> dict[str, Any]:
     async with async_session() as session:
+        existing = await session.execute(
+            select(Integration)
+            .where(
+                Integration.tenant_id == tenant_id,
+                Integration.type == payload.type,
+            )
+            .order_by(Integration.updated_at.desc())
+            .limit(1)
+        )
+        row = existing.scalars().first()
+        if row:
+            row.config = payload.config
+            await session.commit()
+            return {"id": str(row.id), "type": row.type, "updated": True}
+
         integration = Integration(
             tenant_id=tenant_id,
             type=payload.type,
@@ -323,7 +338,7 @@ async def create_integration(tenant_id: UUID, payload: IntegrationCreate) -> dic
         )
         session.add(integration)
         await session.commit()
-        return {"id": str(integration.id), "type": integration.type}
+        return {"id": str(integration.id), "type": integration.type, "updated": False}
 
 
 @app.get("/api/v1/rules")

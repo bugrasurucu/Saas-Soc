@@ -111,7 +111,7 @@ export const api = {
       body: JSON.stringify({ name, slug }),
     }),
   createIntegration: (tenantId: string, type: string, config: Record<string, unknown>) =>
-    fetchAgent<{ id: string; type: string }>(`/tenants/${tenantId}/integrations`, {
+    fetchAgent<{ id: string; type: string; updated?: boolean }>(`/tenants/${tenantId}/integrations`, {
       method: "POST",
       body: JSON.stringify({ type, config }),
     }),
