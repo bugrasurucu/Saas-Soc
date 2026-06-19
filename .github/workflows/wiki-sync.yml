@@ -26,4 +26,5 @@ jobs:
           strategy: clone
           preprocess: false
           disable-empty-commits: true
+          ignore: README.md
           commit-message: "wiki: sync from ${{ github.sha }}"

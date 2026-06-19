@@ -19,7 +19,7 @@ Use **GitHub-native** features as the platform layer:
 | **Environments** | `staging` / `production` secrets + approval gate |
 | **Issues + templates** | Triage workflow |
 | **Discussions** | Q&A (enabled) |
-| **Wiki** | Optional; canonical source remains `docs/` in git |
+| **Wiki** | Operator guide; canonical source `wiki/` in git, synced via `wiki-sync.yml` |
 | **SECURITY.md** | Vulnerability reporting |
 | **GHCR** | Container images |
 

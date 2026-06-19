@@ -79,10 +79,12 @@ cd mcp/clickhouse-query && python server.py
 
 ## Documentation
 
+- [Wiki](https://github.com/bugrasurucu/Saas-Soc/wiki) — operator guide (synced from `wiki/`)
+- [Docs (GitHub Pages)](https://bugrasurucu.github.io/Saas-Soc/) — ADRs, deployment, how-to
 - [CONTEXT.md](CONTEXT.md) — Domain glossary
 - [docs/adr/](docs/adr/) — Architecture decision records
+- [docs/deployment/github-staging.md](docs/deployment/github-staging.md) — Kind / self-contained staging
 - [docs/deployment/production.md](docs/deployment/production.md) — K8s + GitHub Actions CD
-- [ADR-0012](docs/adr/0012-production-deployment.md) — production topology
 - [docs/security/soc2-readiness.md](docs/security/soc2-readiness.md) — SOC 2 preparation checklist
 
 ## CI/CD
@@ -93,9 +95,15 @@ GitHub Actions on every PR and `main` push:
 |----------|---------|
 | [ci.yml](.github/workflows/ci.yml) | Agent pytest, web build, Docker dry-run |
 | [cd.yml](.github/workflows/cd.yml) | Push images to GHCR → staging → production |
+| [wiki-sync.yml](.github/workflows/wiki-sync.yml) | Sync `wiki/` → GitHub Wiki |
+| [deploy-manual.yml](.github/workflows/deploy-manual.yml) | Manual K8s deploy (no rebuild) |
 
 Configure GitHub Environments `staging` and `production` with secrets listed in [production.md](docs/deployment/production.md).
 
 **Documentation site:** https://bugrasurucu.github.io/Saas-Soc/ (GitHub Pages from `/docs`)
+
+**Wiki:** https://github.com/bugrasurucu/Saas-Soc/wiki (source: `wiki/`, run `./scripts/sync-wiki.sh`)
+
+**Local K8s staging:** `./scripts/k8s-prepare-staging.sh` then `./scripts/port-forward-staging.sh`
 
 **GitHub setup how-to:** [docs/how-to/github-full-access.md](docs/how-to/github-full-access.md)

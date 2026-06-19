@@ -7,6 +7,7 @@ Autonomous MSSP SOC platform — architecture, deployment, and operations.
 | Guide | Audience |
 |-------|----------|
 | [Quick start](../README.md) | Developers (local Compose) |
+| [Wiki](https://github.com/bugrasurucu/Saas-Soc/wiki) | Operators — full guide (`wiki/` in repo) |
 | [GitHub full access setup](how-to/github-full-access.md) | Repo admin — CI/CD, Pages, agent permissions |
 | [Production deployment](deployment/production.md) | DevOps — K8s + secrets |
 | [GitHub staging deploy](deployment/github-staging.md) | Self-contained K8s staging |
