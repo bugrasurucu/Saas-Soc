@@ -1,0 +1,167 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ghcr.io/bugrasurucu
+
+jobs:
+  build-and-push:
+    name: Build & push images
+    runs-on: ubuntu-latest
+    outputs:
+      image_tag: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push agent
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/agent
+          push: true
+          tags: |
+            ${{ env.IMAGE_PREFIX }}/saassoc-agent:${{ github.sha }}
+            ${{ env.IMAGE_PREFIX }}/saassoc-agent:latest
+
+      - name: Push web
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: true
+          build-args: |
+            NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
+          tags: |
+            ${{ env.IMAGE_PREFIX }}/saassoc-web:${{ github.sha }}
+            ${{ env.IMAGE_PREFIX }}/saassoc-web:latest
+
+      - name: Push worker
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/worker/Dockerfile
+          push: true
+          tags: |
+            ${{ env.IMAGE_PREFIX }}/saassoc-worker:${{ github.sha }}
+            ${{ env.IMAGE_PREFIX }}/saassoc-worker:latest
+
+  deploy-staging:
+    name: Deploy staging
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    environment: staging
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup kubectl & kustomize
+        uses: azure/setup-kubectl@v4
+      - name: Install kustomize
+        run: |
+          curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
+          sudo mv kustomize /usr/local/bin/
+
+      - name: Configure kubeconfig
+        run: |
+          mkdir -p ~/.kube
+          echo "${{ secrets.KUBE_CONFIG }}" | base64 -d > ~/.kube/config
+
+      - name: Set image tags
+        run: |
+          cd infra/k8s/overlays/staging
+          kustomize edit set image \
+            saassoc/agent=${{ env.IMAGE_PREFIX }}/saassoc-agent:${{ needs.build-and-push.outputs.image_tag }} \
+            saassoc/web=${{ env.IMAGE_PREFIX }}/saassoc-web:${{ needs.build-and-push.outputs.image_tag }} \
+            saassoc/worker=${{ env.IMAGE_PREFIX }}/saassoc-worker:${{ needs.build-and-push.outputs.image_tag }}
+
+      - name: Apply secrets
+        run: |
+          kubectl create namespace saassoc-staging --dry-run=client -o yaml | kubectl apply -f -
+          kubectl -n saassoc-staging create secret generic saassoc-secrets \
+            --from-literal=DATABASE_URL="${{ secrets.DATABASE_URL }}" \
+            --from-literal=CLICKHOUSE_URL="${{ secrets.CLICKHOUSE_URL }}" \
+            --from-literal=RABBITMQ_URL="${{ secrets.RABBITMQ_URL }}" \
+            --from-literal=ANTHROPIC_API_KEY="${{ secrets.ANTHROPIC_API_KEY }}" \
+            --from-literal=CLERK_SECRET_KEY="${{ secrets.CLERK_SECRET_KEY }}" \
+            --from-literal=STRIPE_SECRET_KEY="${{ secrets.STRIPE_SECRET_KEY }}" \
+            --from-literal=AGENT_API_KEY="${{ secrets.AGENT_API_KEY }}" \
+            --from-literal=BILLING_WEBHOOK_SECRET="${{ secrets.BILLING_WEBHOOK_SECRET }}" \
+            --from-literal=INVESTIGATION_WORKER_MODE=external \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Deploy
+        run: kubectl apply -k infra/k8s/overlays/staging
+
+      - name: Wait for rollouts
+        run: |
+          kubectl -n saassoc-staging rollout status deployment/agent --timeout=180s
+          kubectl -n saassoc-staging rollout status deployment/web --timeout=180s
+
+  deploy-production:
+    name: Deploy production
+    needs: [build-and-push, deploy-staging]
+    runs-on: ubuntu-latest
+    environment: production
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/setup-kubectl@v4
+      - name: Install kustomize
+        run: |
+          curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
+          sudo mv kustomize /usr/local/bin/
+
+      - name: Configure kubeconfig
+        run: |
+          mkdir -p ~/.kube
+          echo "${{ secrets.KUBE_CONFIG }}" | base64 -d > ~/.kube/config
+
+      - name: Set image tags
+        run: |
+          cd infra/k8s/overlays/production
+          kustomize edit set image \
+            saassoc/agent=${{ env.IMAGE_PREFIX }}/saassoc-agent:${{ needs.build-and-push.outputs.image_tag }} \
+            saassoc/web=${{ env.IMAGE_PREFIX }}/saassoc-web:${{ needs.build-and-push.outputs.image_tag }} \
+            saassoc/worker=${{ env.IMAGE_PREFIX }}/saassoc-worker:${{ needs.build-and-push.outputs.image_tag }}
+
+      - name: Apply secrets
+        run: |
+          kubectl create namespace saassoc-prod --dry-run=client -o yaml | kubectl apply -f -
+          kubectl -n saassoc-prod create secret generic saassoc-secrets \
+            --from-literal=DATABASE_URL="${{ secrets.DATABASE_URL }}" \
+            --from-literal=CLICKHOUSE_URL="${{ secrets.CLICKHOUSE_URL }}" \
+            --from-literal=RABBITMQ_URL="${{ secrets.RABBITMQ_URL }}" \
+            --from-literal=ANTHROPIC_API_KEY="${{ secrets.ANTHROPIC_API_KEY }}" \
+            --from-literal=CLERK_SECRET_KEY="${{ secrets.CLERK_SECRET_KEY }}" \
+            --from-literal=STRIPE_SECRET_KEY="${{ secrets.STRIPE_SECRET_KEY }}" \
+            --from-literal=AGENT_API_KEY="${{ secrets.AGENT_API_KEY }}" \
+            --from-literal=BILLING_WEBHOOK_SECRET="${{ secrets.BILLING_WEBHOOK_SECRET }}" \
+            --from-literal=BILLING_ENFORCEMENT=true \
+            --from-literal=WRITE_MCP_ENABLED=false \
+            --from-literal=INVESTIGATION_WORKER_MODE=external \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Deploy
+        run: kubectl apply -k infra/k8s/overlays/production
+
+      - name: Wait for rollouts
+        run: |
+          kubectl -n saassoc-prod rollout status deployment/agent --timeout=300s
+          kubectl -n saassoc-prod rollout status deployment/web --timeout=300s

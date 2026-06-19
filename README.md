@@ -81,4 +81,17 @@ cd mcp/clickhouse-query && python server.py
 
 - [CONTEXT.md](CONTEXT.md) — Domain glossary
 - [docs/adr/](docs/adr/) — Architecture decision records
+- [docs/deployment/production.md](docs/deployment/production.md) — K8s + GitHub Actions CD
+- [ADR-0012](docs/adr/0012-production-deployment.md) — production topology
 - [docs/security/soc2-readiness.md](docs/security/soc2-readiness.md) — SOC 2 preparation checklist
+
+## CI/CD
+
+GitHub Actions on every PR and `main` push:
+
+| Workflow | Purpose |
+|----------|---------|
+| [ci.yml](.github/workflows/ci.yml) | Agent pytest, web build, Docker dry-run |
+| [cd.yml](.github/workflows/cd.yml) | Push images to GHCR → staging → production |
+
+Configure GitHub Environments `staging` and `production` with secrets listed in [production.md](docs/deployment/production.md).

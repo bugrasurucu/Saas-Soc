@@ -1,0 +1,43 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vector-config
+data:
+  vector.toml: |
+    [api]
+    enabled = true
+    address = "0.0.0.0:8686"
+
+    [sources.wazuh_http]
+    type = "http_server"
+    address = "0.0.0.0:9001"
+    encoding = "json"
+    path = "/alerts"
+
+    [sources.sentinel_http]
+    type = "http_server"
+    address = "0.0.0.0:9002"
+    encoding = "json"
+    path = "/alerts"
+
+    [sources.splunk_http]
+    type = "http_server"
+    address = "0.0.0.0:9003"
+    encoding = "json"
+    path = "/alerts"
+
+    [transforms.to_ocsf]
+    type = "remap"
+    inputs = ["wazuh_http", "sentinel_http", "splunk_http"]
+    source = '''
+    tenant_id = to_string!(get(., ["tenant_id"]) ?? "00000000-0000-0000-0000-000000000001")
+    . = {"tenant_id": tenant_id, "class_uid": 2004, "severity_id": 5, "time": to_unix_timestamp(now(), unit: "milliseconds"), "message": "ingest", "raw_json": encode_json(.)}
+    '''
+
+    [sinks.clickhouse]
+    type = "clickhouse"
+    inputs = ["to_ocsf"]
+    endpoint = "${CLICKHOUSE_URL}"
+    database = "saassoc"
+    table = "ocsf_events"
+    skip_unknown_fields = true
