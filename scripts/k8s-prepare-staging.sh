@@ -38,7 +38,7 @@ kubectl -n "$NS" create secret generic saassoc-secrets \
   --from-literal=WRITE_MCP_ENABLED="${WRITE_MCP_ENABLED:-false}" \
   --dry-run=client -o yaml | kubectl apply -f -
 
-kubectl apply -k "$OVERLAY" --load-restrictor=LoadRestrictionsNone
+kubectl kustomize "$OVERLAY" --load-restrictor LoadRestrictionsNone | kubectl apply -f -
 
 echo "Waiting for data layer..."
 kubectl -n "$NS" rollout status deployment/postgres --timeout=180s

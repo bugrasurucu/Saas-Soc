@@ -104,7 +104,7 @@ jobs:
             --dry-run=client -o yaml | kubectl apply -f -
 
       - name: Deploy
-        run: kubectl apply -k ${{ steps.overlay.outputs.path }} --load-restrictor=LoadRestrictionsNone
+        run: kubectl kustomize ${{ steps.overlay.outputs.path }} --load-restrictor LoadRestrictionsNone | kubectl apply -f -
 
       - name: Wait for rollouts
         run: |

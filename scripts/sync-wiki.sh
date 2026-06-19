@@ -5,6 +5,12 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WIKI_SRC="$ROOT/wiki"
 REPO="${GITHUB_WIKI_REPO:-https://github.com/bugrasurucu/Saas-Soc.wiki.git}"
+if command -v gh >/dev/null && [[ -z "${GITHUB_TOKEN:-}" ]]; then
+  GITHUB_TOKEN="$(gh auth token 2>/dev/null || true)"
+fi
+if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+  REPO="https://x-access-token:${GITHUB_TOKEN}@github.com/bugrasurucu/Saas-Soc.wiki.git"
+fi
 TMP="$(mktemp -d)"
 
 cleanup() { rm -rf "$TMP"; }

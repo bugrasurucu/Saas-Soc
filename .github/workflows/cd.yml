@@ -121,7 +121,7 @@ jobs:
           fi
 
       - name: Deploy
-        run: kubectl apply -k infra/k8s/overlays/staging --load-restrictor=LoadRestrictionsNone
+        run: kubectl kustomize infra/k8s/overlays/staging --load-restrictor LoadRestrictionsNone | kubectl apply -f -
 
       - name: Wait for rollouts
         run: |
@@ -174,7 +174,7 @@ jobs:
             --dry-run=client -o yaml | kubectl apply -f -
 
       - name: Deploy
-        run: kubectl apply -k infra/k8s/overlays/production --load-restrictor=LoadRestrictionsNone
+        run: kubectl kustomize infra/k8s/overlays/production --load-restrictor LoadRestrictionsNone | kubectl apply -f -
 
       - name: Wait for rollouts
         run: |

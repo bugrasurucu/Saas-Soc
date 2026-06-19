@@ -16,6 +16,7 @@ spec:
       containers:
         - name: agent
           image: saassoc/agent:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
           envFrom:

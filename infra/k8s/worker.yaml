@@ -16,6 +16,7 @@ spec:
       containers:
         - name: worker
           image: saassoc/worker:latest
+          imagePullPolicy: IfNotPresent
           envFrom:
             - secretRef:
                 name: saassoc-secrets
