@@ -39,7 +39,8 @@ Kaynak: `.env.example` (repo root + `apps/agent/.env`).
 
 | Değişken | Taraf |
 |----------|-------|
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | web |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | web (build-time) |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | web (build-time) |
 | `CLERK_SECRET_KEY` | web + agent |
 
 ## Billing (Faz 3)
@@ -47,6 +48,7 @@ Kaynak: `.env.example` (repo root + `apps/agent/.env`).
 | Değişken |
 |----------|
 | `STRIPE_SECRET_KEY` |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` |
 | `STRIPE_WEBHOOK_SECRET` |
 | `BILLING_WEBHOOK_SECRET` |
 | `BILLING_ENFORCEMENT` |

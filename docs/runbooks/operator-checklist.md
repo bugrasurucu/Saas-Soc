@@ -13,7 +13,8 @@ See [staging-secrets.md](./staging-secrets.md). Minimum for full UX:
 Verify:
 
 ```bash
-./scripts/check-staging-config.sh
+./scripts/gh-staging-secrets-status.sh   # GitHub env (names only)
+./scripts/check-staging-config.sh        # local + K8s runtime
 git push origin main   # rebuilds web image with NEXT_PUBLIC_* keys
 ```
 
