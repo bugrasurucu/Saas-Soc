@@ -20,10 +20,8 @@ kind create cluster --name saassoc
 ## Erişim
 
 ```bash
-./scripts/port-forward-staging.sh
-# → http://localhost:8080/        (ingress, /etc/hosts gerekmez)
-# → http://127.0.0.1:3002/        (web svc)
-# → http://127.0.0.1:8001/health   (agent)
+./scripts/staging-connect.sh    # background tunnels (CD sonrası otomatik yenilenir)
+# veya ./scripts/port-forward-staging.sh   # foreground
 ```
 
 `staging.app.saassoc.io:8080` için bir kez:

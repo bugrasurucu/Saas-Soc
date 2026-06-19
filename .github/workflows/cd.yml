@@ -150,6 +150,13 @@ jobs:
         if: vars.DEPLOY_RUNNER == 'self-hosted'
         run: ./scripts/staging-smoke.sh
 
+      - name: Refresh local port-forwards (self-hosted)
+        if: vars.DEPLOY_RUNNER == 'self-hosted'
+        run: |
+          chmod +x scripts/staging-connect.sh scripts/staging-disconnect.sh
+          ./scripts/staging-disconnect.sh || true
+          ./scripts/staging-connect.sh
+
   deploy-production:
     name: Deploy production
     needs: [build-and-push, deploy-staging]

@@ -3,7 +3,6 @@
 # Foreground / Ctrl+C: use ./scripts/port-forward-staging.sh
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PID_DIR="${STAGING_PF_DIR:-${TMPDIR:-/tmp}/saassoc-pf}"
 WEB_PORT="${STAGING_WEB_PORT:-3002}"
 AGENT_PF_PORT="${STAGING_AGENT_PORT:-8001}"
@@ -20,16 +19,34 @@ port_listening() {
   lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1
 }
 
-start_pf() {
-  local name="$1" port="$2" cmd="$3"
+health_ok() {
+  local url="$1"
+  curl -sf --max-time 2 "$url" >/dev/null 2>&1
+}
+
+free_port() {
+  local port="$1"
   if port_listening "$port"; then
+    lsof -nP -iTCP:"$port" -sTCP:LISTEN -t 2>/dev/null | xargs kill 2>/dev/null || true
+    sleep 0.3
+  fi
+}
+
+start_pf() {
+  local name="$1" port="$2" health_url="$3" cmd="$4"
+  if port_listening "$port" && health_ok "$health_url"; then
     echo "  ✓ $name :$port"
     return 0
   fi
+  if port_listening "$port"; then
+    echo "  ↻ $name :$port stale — restarting"
+    free_port "$port"
+  fi
+  rm -f "$PID_DIR/$name.pid" "$PID_DIR/$name.log"
   nohup bash -c "$cmd" >"$PID_DIR/$name.log" 2>&1 &
   echo $! >"$PID_DIR/$name.pid"
-  for _ in $(seq 1 15); do
-    if port_listening "$port"; then
+  for _ in $(seq 1 25); do
+    if port_listening "$port" && health_ok "$health_url"; then
       echo "  ✓ $name :$port (pid $(cat "$PID_DIR/$name.pid"))"
       return 0
     fi
@@ -40,11 +57,11 @@ start_pf() {
 }
 
 echo "=== Saas-Soc staging connect ==="
-start_pf ingress "$INGRESS_PORT" \
+start_pf ingress "$INGRESS_PORT" "http://localhost:${INGRESS_PORT}/" \
   "kubectl -n ingress-nginx port-forward svc/ingress-nginx-controller ${INGRESS_PORT}:80"
-start_pf web "$WEB_PORT" \
+start_pf web "$WEB_PORT" "http://127.0.0.1:${WEB_PORT}/" \
   "kubectl -n saassoc-staging port-forward svc/web ${WEB_PORT}:80"
-start_pf agent "$AGENT_PF_PORT" \
+start_pf agent "$AGENT_PF_PORT" "http://127.0.0.1:${AGENT_PF_PORT}/health" \
   "kubectl -n saassoc-staging port-forward svc/agent ${AGENT_PF_PORT}:8000"
 
 echo ""

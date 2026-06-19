@@ -5,7 +5,7 @@ set -euo pipefail
 PID_DIR="${STAGING_PF_DIR:-${TMPDIR:-/tmp}/saassoc-pf}"
 
 stop_one() {
-  local name="$1"
+  local name="$1" port="$2"
   local pid_file="$PID_DIR/$name.pid"
   if [[ -f "$pid_file" ]]; then
     local pid
@@ -15,11 +15,14 @@ stop_one() {
       echo "Stopped $name (pid $pid)"
     fi
     rm -f "$pid_file" "$PID_DIR/$name.log"
+  elif [[ -n "$port" ]] && lsof -nP -iTCP:"$port" -sTCP:LISTEN -t >/dev/null 2>&1; then
+    lsof -nP -iTCP:"$port" -sTCP:LISTEN -t | xargs kill 2>/dev/null || true
+    echo "Stopped $name on :$port"
   fi
 }
 
-for svc in ingress web agent; do
-  stop_one "$svc"
-done
+stop_one ingress "${STAGING_INGRESS_PORT:-8080}"
+stop_one web "${STAGING_WEB_PORT:-3002}"
+stop_one agent "${STAGING_AGENT_PORT:-8001}"
 
 echo "Done. (Other kubectl port-forward processes may still run.)"
