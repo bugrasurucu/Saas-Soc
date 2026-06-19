@@ -68,6 +68,17 @@ jobs:
             saassoc/web=${{ env.IMAGE_PREFIX }}/saassoc-web:${TAG} \
             saassoc/worker=${{ env.IMAGE_PREFIX }}/saassoc-worker:${TAG}
 
+      - name: Load images into kind (staging self-hosted)
+        if: inputs.environment == 'staging' && vars.DEPLOY_RUNNER == 'self-hosted'
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+          DOCKER_CONFIG: ${{ runner.temp }}/.docker
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: |
+          chmod +x scripts/kind-refresh-images.sh scripts/docker-ghcr-auth.sh
+          IMAGE_TAG="$IMAGE_TAG" ./scripts/kind-refresh-images.sh --load-only
+
       - name: Apply secrets (staging self-contained)
         if: inputs.environment == 'staging' && vars.STAGING_SELF_CONTAINED == 'true'
         run: |
@@ -81,6 +92,10 @@ jobs:
             --from-literal=ANTHROPIC_API_KEY="${{ secrets.ANTHROPIC_API_KEY }}" \
             --from-literal=CLERK_SECRET_KEY="${{ secrets.CLERK_SECRET_KEY }}" \
             --from-literal=STRIPE_SECRET_KEY="${{ secrets.STRIPE_SECRET_KEY }}" \
+            --from-literal=STRIPE_WEBHOOK_SECRET="${{ secrets.STRIPE_WEBHOOK_SECRET }}" \
+            --from-literal=STRIPE_STARTER_PRICE_ID="${{ secrets.STRIPE_STARTER_PRICE_ID }}" \
+            --from-literal=STRIPE_PRO_PRICE_ID="${{ secrets.STRIPE_PRO_PRICE_ID }}" \
+            --from-literal=STRIPE_ENTERPRISE_PRICE_ID="${{ secrets.STRIPE_ENTERPRISE_PRICE_ID }}" \
             --from-literal=AGENT_API_KEY="${{ secrets.AGENT_API_KEY }}" \
             --from-literal=BILLING_WEBHOOK_SECRET="${{ secrets.BILLING_WEBHOOK_SECRET }}" \
             --from-literal=INVESTIGATION_WORKER_MODE=external \
@@ -102,6 +117,10 @@ jobs:
             --from-literal=ANTHROPIC_API_KEY="${{ secrets.ANTHROPIC_API_KEY }}" \
             --from-literal=CLERK_SECRET_KEY="${{ secrets.CLERK_SECRET_KEY }}" \
             --from-literal=STRIPE_SECRET_KEY="${{ secrets.STRIPE_SECRET_KEY }}" \
+            --from-literal=STRIPE_WEBHOOK_SECRET="${{ secrets.STRIPE_WEBHOOK_SECRET }}" \
+            --from-literal=STRIPE_STARTER_PRICE_ID="${{ secrets.STRIPE_STARTER_PRICE_ID }}" \
+            --from-literal=STRIPE_PRO_PRICE_ID="${{ secrets.STRIPE_PRO_PRICE_ID }}" \
+            --from-literal=STRIPE_ENTERPRISE_PRICE_ID="${{ secrets.STRIPE_ENTERPRISE_PRICE_ID }}" \
             --from-literal=AGENT_API_KEY="${{ secrets.AGENT_API_KEY }}" \
             --from-literal=BILLING_WEBHOOK_SECRET="${{ secrets.BILLING_WEBHOOK_SECRET }}" \
             --from-literal=INVESTIGATION_WORKER_MODE=external \
@@ -110,6 +129,12 @@ jobs:
 
       - name: Deploy
         run: kubectl kustomize ${{ steps.overlay.outputs.path }} --load-restrictor LoadRestrictionsNone | kubectl apply -f -
+
+      - name: Apply Postgres migrations (staging self-hosted)
+        if: inputs.environment == 'staging' && vars.DEPLOY_RUNNER == 'self-hosted'
+        run: |
+          chmod +x scripts/apply-postgres-migrations.sh
+          ./scripts/apply-postgres-migrations.sh
 
       - name: Wait for rollouts
         run: |

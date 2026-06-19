@@ -10,6 +10,7 @@ from uuid import UUID
 import clickhouse_connect
 
 from app.config import settings
+from app.utils.time import coerce_utc_datetime
 
 
 class ClickHouseClient:
@@ -32,7 +33,7 @@ class ClickHouseClient:
                 event.get("category_uid", 2),
                 event.get("activity_id", 1),
                 event.get("severity_id", 5),
-                event.get("time", datetime.now(timezone.utc)),
+                coerce_utc_datetime(event.get("time")),
                 event.get("message", ""),
                 json.dumps(event.get("raw_json", event)),
                 event.get("src_ip"),

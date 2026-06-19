@@ -7,6 +7,12 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
 
+from app.utils.time import coerce_utc_datetime
+
+
+def _parse_wazuh_time(value: Any) -> datetime:
+    return coerce_utc_datetime(value) if value else datetime.now(timezone.utc)
+
 
 def wazuh_to_ocsf(wazuh_alert: dict[str, Any], tenant_id: str) -> dict[str, Any]:
     """Transform a Wazuh alert JSON payload to OCSF Security Finding format."""
@@ -22,7 +28,7 @@ def wazuh_to_ocsf(wazuh_alert: dict[str, Any], tenant_id: str) -> dict[str, Any]
         "category_uid": 2,
         "activity_id": 1,
         "severity_id": min(int(rule.get("level", 5)), 99),
-        "time": wazuh_alert.get("timestamp", datetime.now(timezone.utc).isoformat()),
+        "time": _parse_wazuh_time(wazuh_alert.get("timestamp")),
         "message": rule.get("description", "Security alert"),
         "raw_json": wazuh_alert,
         "src_ip": data.get("srcip") or data.get("src_ip"),

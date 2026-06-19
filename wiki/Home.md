@@ -47,6 +47,9 @@ White-box AI triage · bounded YAML rules · OCSF normalization · TheHive/Jira 
 | 2 | Multi-tenant SaaS | ✅ |
 | 3 | Billing + onboarding | ✅ |
 | 4 | Multi-SIEM + write MCP + K8s | ✅ |
+| 5 | Per-tenant rules/integrations + staging hardening | ✅ (secrets: operator) |
+
+Operator adımları: `docs/runbooks/operator-checklist.md`
 
 ## Linkler
 

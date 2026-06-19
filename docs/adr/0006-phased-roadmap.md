@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — Faz 0–4 complete; **Faz 5 in progress** 2026-06-19
+Accepted — **Faz 0–5 code complete** 2026-06-19 (ADR-0016); operator secrets/production gated
 
 ## Context
 
@@ -19,15 +19,15 @@ Modular monorepo with phase-gated capability rollout:
 | **2** | Multi-tenant SaaS | ✅ Clerk, RabbitMQ profile, worker, Drizzle, Jenkins |
 | **3** | Commercial | ✅ Stripe quotas, rules designer, onboarding wizard |
 | **4** | Scale & autonomy | ✅ Sentinel/Splunk Vector, guarded write MCP, K8s manifests |
-| **5** | Product hardening | 🔄 Rules + integrations (ADR-0014/0015), Clerk/Stripe staging |
+| **5** | Product hardening | ✅ Per-tenant rules/integrations, staging CD/smoke, platform status |
 
-### Faz 5 (in progress)
+### Faz 5 — delivered
 
-- ✅ Per-tenant bounded rules in Postgres (`tenant_rules`, ADR-0014)
-- ✅ Tenant integration resolver → TheHive/Jira publish (ADR-0015)
-- ✅ Wazuh MCP enrichment uses tenant `integrations` row
-- ✅ Platform status endpoint + dashboard banner + staging runbook
-- 🔄 Clerk + Stripe secrets in staging (build + runtime); Anthropic LLM key
+- ✅ Per-tenant bounded rules (`tenant_rules`, ADR-0014)
+- ✅ Tenant integration resolver → Wazuh/TheHive/Jira (ADR-0015)
+- ✅ Platform status + dashboard banner + runbooks
+- ✅ Kind staging: image load order, migrations, RabbitMQ retries
+- ⏸ Clerk / Stripe / Anthropic — operator secrets ([runbooks/staging-secrets.md](../runbooks/staging-secrets.md))
 
 ## Deferred (post-roadmap)
 
@@ -69,6 +69,7 @@ Modular monorepo with phase-gated capability rollout:
 
 ## References
 
-- ADR-0001 through ADR-0015
+- ADR-0001 through ADR-0016
 - `infra/k8s/README.md`
 - `docs/architecture/data-flow.md`
+- `docs/runbooks/operator-checklist.md`

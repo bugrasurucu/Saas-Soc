@@ -26,6 +26,7 @@ def test_wazuh_to_ocsf():
     assert result["src_ip"] == "192.168.1.100"
     assert result["user_name"] == "jdoe"
     assert result["severity_id"] == 10
+    assert hasattr(result["time"], "year")
 
 
 def test_ocsf_to_summary():

@@ -9,7 +9,7 @@ Architecture Decision Records — tam metin `docs/adr/`.
 | [0003](https://github.com/bugrasurucu/Saas-Soc/blob/main/docs/adr/0003-readonly-mcp-mvp.md) | Read-only MCP MVP | [[MCP-Servers]] |
 | [0004](https://github.com/bugrasurucu/Saas-Soc/blob/main/docs/adr/0004-wazuh-first-siem.md) | Wazuh-first SIEM | [[SIEM-Ingest]] |
 | [0005](https://github.com/bugrasurucu/Saas-Soc/blob/main/docs/adr/0005-bounded-reasoning.md) | Bounded reasoning | [[Investigation-Pipeline]] |
-| [0006](https://github.com/bugrasurucu/Saas-Soc/blob/main/docs/adr/0006-phased-roadmap.md) | Phased roadmap Faz 0–4 | [[Home]] |
+| [0006](https://github.com/bugrasurucu/Saas-Soc/blob/main/docs/adr/0006-phased-roadmap.md) | Phased roadmap Faz 0–5 | [[Home]] |
 | [0007](https://github.com/bugrasurucu/Saas-Soc/blob/main/docs/adr/0007-nextjs-dev-cache.md) | Next.js dev cache | [[Troubleshooting]] |
 | [0008](https://github.com/bugrasurucu/Saas-Soc/blob/main/docs/adr/0008-rules-designer.md) | Rules designer | [[Rules-Designer]] |
 | [0009](https://github.com/bugrasurucu/Saas-Soc/blob/main/docs/adr/0009-clerk-tenant-rbac.md) | Clerk → tenant RBAC | [[Multi-Tenant-and-RBAC]] |
@@ -19,6 +19,7 @@ Architecture Decision Records — tam metin `docs/adr/`.
 | [0013](https://github.com/bugrasurucu/Saas-Soc/blob/main/docs/adr/0013-github-platform.md) | GitHub platform | [[GitHub-Setup]] |
 | [0014](https://github.com/bugrasurucu/Saas-Soc/blob/main/docs/adr/0014-per-tenant-rules.md) | Per-tenant rules | [[Rules-Designer]] |
 | [0015](https://github.com/bugrasurucu/Saas-Soc/blob/main/docs/adr/0015-tenant-integrations-auth-plane.md) | Tenant integrations + auth plane | [[Multi-Tenant-and-RBAC]] |
+| [0016](https://github.com/bugrasurucu/Saas-Soc/blob/main/docs/adr/0016-roadmap-completion.md) | Faz 0–5 completion | [[Home]] |
 
 ## Faz özeti (ADR-0006)
 
@@ -29,5 +30,6 @@ Architecture Decision Records — tam metin `docs/adr/`.
 | 2 | Clerk, RabbitMQ, Drizzle, integrations UI |
 | 3 | Stripe, onboarding, rules designer |
 | 4 | Sentinel/Splunk, write MCP, K8s |
+| 5 | Per-tenant rules/integrations, staging CD, platform status |
 
-Tüm fazlar ✅ (2026-06-19).
+Tüm fazlar ✅ kod tarafında (2026-06-19). Clerk/Stripe/Anthropic secret'leri operatör adımı.
