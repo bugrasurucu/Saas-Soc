@@ -32,17 +32,31 @@ gh workflow run deploy-manual.yml -f environment=staging -f image_tag=latest
 
 ```bash
 kind create cluster --name saassoc
-chmod +x scripts/k8s-prepare-staging.sh
+chmod +x scripts/k8s-prepare-staging.sh scripts/port-forward-staging.sh
 ./scripts/k8s-prepare-staging.sh
 ```
 
-Ingress: `infra/k8s/overlays/staging/ingress-patch.yaml` host'larını `/etc/hosts` ile eşle.
+### Erişim
+
+```bash
+# En kolay: web + agent port-forward
+./scripts/port-forward-staging.sh
+# → http://localhost:3000
+
+# Ingress (Host header ile)
+kubectl -n ingress-nginx port-forward svc/ingress-nginx-controller 8080:80
+curl -H 'Host: staging.app.saassoc.io' http://127.0.0.1:8080/
+```
+
+`./scripts/local-staging-access.sh` — pod durumu ve hosts/port notları.
 
 ## Wiki senkron
 
-```bash
-chmod +x scripts/sync-wiki.sh
-./scripts/sync-wiki.sh
-```
+İlk kez: GitHub → **Wiki** → **Create the first page** (boş Home kaydet).
 
-Kaynak: `wiki/` klasörü.
+Sonra otomatik:
+
+```bash
+./scripts/sync-wiki.sh
+# veya push sonrası GitHub Actions: wiki-sync.yml
+```

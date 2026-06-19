@@ -3,6 +3,7 @@ kind: Ingress
 metadata:
   name: saassoc
 spec:
+  ingressClassName: nginx
   rules:
     - host: staging.app.saassoc.io
       http:
@@ -14,6 +15,13 @@ spec:
                 name: web
                 port:
                   number: 80
+          - path: /api/agent
+            pathType: Prefix
+            backend:
+              service:
+                name: agent
+                port:
+                  number: 8000
     - host: staging.ingest.saassoc.io
       http:
         paths:

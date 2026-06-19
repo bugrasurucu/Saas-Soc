@@ -1,0 +1,29 @@
+name: Wiki sync
+
+# Sync wiki/ → GitHub Wiki. First page must exist once (Wiki tab → Create the first page).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "wiki/**"
+      - ".github/workflows/wiki-sync.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-wiki:
+    name: Sync wiki to GitHub
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sync to GitHub Wiki
+        uses: Andrew-Chen-Wang/github-wiki-action@v4
+        with:
+          path: wiki/
+          strategy: clone
+          preprocess: false
+          disable-empty-commits: true
+          commit-message: "wiki: sync from ${{ github.sha }}"

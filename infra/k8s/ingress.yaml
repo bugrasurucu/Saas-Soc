@@ -3,9 +3,8 @@ kind: Ingress
 metadata:
   name: saassoc
   namespace: saassoc
-  annotations:
-    kubernetes.io/ingress.class: nginx
 spec:
+  ingressClassName: nginx
   rules:
     - host: app.saassoc.local
       http:

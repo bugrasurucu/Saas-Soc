@@ -43,6 +43,10 @@ fi
 
 git -c user.name="Saas-Soc Bot" -c user.email="bugrasurucu42@gmail.com" \
   commit -m "Sync wiki from main repo ($(date -u +%Y-%m-%dT%H:%MZ))"
-git push -u origin HEAD:master 2>/dev/null || git push -u origin HEAD:main
+if ! git push -u origin HEAD:master 2>/dev/null && ! git push -u origin HEAD:main 2>/dev/null; then
+  echo "Wiki push failed. Create the first page once:" >&2
+  echo "  https://github.com/bugrasurucu/Saas-Soc/wiki/_new" >&2
+  exit 1
+fi
 
 echo "Wiki synced: $REPO"
