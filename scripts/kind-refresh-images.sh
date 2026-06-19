@@ -16,7 +16,16 @@ IMAGES=(
   "$PREFIX/saassoc-worker:$TAG"
 )
 
-if command -v gh >/dev/null; then
+# launchd/macOS runners cannot use osxkeychain — isolate docker config
+if [[ -z "${DOCKER_CONFIG:-}" ]]; then
+  export DOCKER_CONFIG="${TMPDIR:-/tmp}/saassoc-docker-$$"
+  mkdir -p "$DOCKER_CONFIG"
+  echo '{}' > "$DOCKER_CONFIG/config.json"
+fi
+
+if [[ -n "${GHCR_TOKEN:-}" ]]; then
+  echo "$GHCR_TOKEN" | docker login ghcr.io -u "${GHCR_USER:-bugrasurucu}" --password-stdin
+elif command -v gh >/dev/null && [[ -z "${CI:-}" ]]; then
   TOKEN=$(gh auth token 2>/dev/null || true)
   if [[ -n "$TOKEN" ]]; then
     echo "$TOKEN" | docker login ghcr.io -u bugrasurucu --password-stdin 2>/dev/null || true

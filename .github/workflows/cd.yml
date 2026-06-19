@@ -133,12 +133,17 @@ jobs:
         if: vars.DEPLOY_RUNNER == 'self-hosted'
         env:
           IMAGE_TAG: ${{ needs.build-and-push.outputs.image_tag }}
+          DOCKER_CONFIG: ${{ runner.temp }}/.docker
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
         run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          mkdir -p "$DOCKER_CONFIG"
+          echo '{}' > "$DOCKER_CONFIG/config.json"
           chmod +x scripts/kind-refresh-images.sh scripts/staging-smoke.sh
           IMAGE_TAG="$IMAGE_TAG" ./scripts/kind-refresh-images.sh
 
       - name: Wait for rollouts
+        if: vars.DEPLOY_RUNNER != 'self-hosted'
         run: |
           kubectl -n saassoc-staging rollout status deployment/agent --timeout=180s
           kubectl -n saassoc-staging rollout status deployment/web --timeout=180s
