@@ -29,14 +29,17 @@ jobs:
     runs-on: ${{ vars.DEPLOY_RUNNER || 'ubuntu-latest' }}
     environment: ${{ inputs.environment }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.2.2
 
       - uses: azure/setup-kubectl@v4
+        if: runner.os != 'macOS'
 
       - name: Install kustomize
         run: |
           curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
-          sudo mv kustomize /usr/local/bin/
+          mkdir -p "$HOME/bin"
+          mv kustomize "$HOME/bin/"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
 
       - name: Configure kubeconfig
         run: |
