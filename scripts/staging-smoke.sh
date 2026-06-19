@@ -25,6 +25,16 @@ echo "== health =="
 curl -sf "$AGENT_URL/health" | head -c 200
 echo ""
 
+echo "== platform status =="
+curl -sf "$AGENT_URL/api/v1/platform/status" | python3 -c "
+import sys, json
+s = json.load(sys.stdin)
+caps = s.get('capabilities', {})
+print('anthropic_llm:', caps.get('anthropic_llm'))
+print('worker_mode:', caps.get('worker_mode'))
+"
+echo ""
+
 echo "== ingest =="
 RESP=$(curl -sf -X POST "$AGENT_URL/api/v1/alerts/ingest" \
   -H "Content-Type: application/json" \

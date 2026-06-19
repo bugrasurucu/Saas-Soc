@@ -91,7 +91,18 @@ export interface AuditEntry {
   timestamp: string;
 }
 
+export interface PlatformStatus {
+  service: string;
+  capabilities: {
+    anthropic_llm: boolean;
+    billing_enforcement: boolean;
+    write_mcp: boolean;
+    worker_mode: string;
+  };
+}
+
 export const api = {
+  platformStatus: () => fetchAgent<PlatformStatus>("/platform/status"),
   metrics: (tenantId?: string) => fetchAgent<Metrics>("/metrics", { tenantId }),
   investigations: (tenantId?: string) => fetchAgent<Investigation[]>("/investigations", { tenantId }),
   tenants: () => fetchAgent<Tenant[]>("/tenants"),

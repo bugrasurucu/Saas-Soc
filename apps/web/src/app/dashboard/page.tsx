@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { api, Investigation, Metrics } from "@/lib/api";
 import { getTenantContext } from "@/lib/auth/tenant";
+import { getWebCapabilities } from "@/lib/platform";
 import { ChartPanels } from "@/components/dashboard/ChartPanels";
 import { MetricCards } from "@/components/dashboard/MetricCards";
+import { PlatformStatusBanner } from "@/components/dashboard/PlatformStatusBanner";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,8 +15,15 @@ export const revalidate = 30;
 
 export default async function DashboardPage() {
   const ctx = await getTenantContext();
+  const webCaps = getWebCapabilities();
   let metrics: Metrics;
   let investigations: Investigation[] = [];
+  let agentPlatform = null;
+  try {
+    agentPlatform = await api.platformStatus();
+  } catch {
+    agentPlatform = null;
+  }
   try {
     [metrics, investigations] = await Promise.all([
       api.metrics(ctx.tenantId),
@@ -48,6 +57,8 @@ export default async function DashboardPage() {
           </Link>
         </Button>
       </PageHeader>
+
+      <PlatformStatusBanner web={webCaps} agent={agentPlatform} />
 
       <MetricCards metrics={metrics} />
       <ChartPanels investigations={investigations} />

@@ -18,8 +18,14 @@ export function OnboardingWizard({ tenant }: { tenant: TenantContext }) {
   const [step, setStep] = useState(1);
   const [siemType, setSiemType] = useState("wazuh");
   const [wazuhUrl, setWazuhUrl] = useState("");
+  const [wazuhUser, setWazuhUser] = useState("");
+  const [wazuhPassword, setWazuhPassword] = useState("");
   const [thehiveUrl, setThehiveUrl] = useState("");
-  const [jiraUrl, setJiraUrl] = useState("");
+  const [thehiveApiKey, setThehiveApiKey] = useState("");
+  const [jiraBaseUrl, setJiraBaseUrl] = useState("");
+  const [jiraEmail, setJiraEmail] = useState("");
+  const [jiraApiToken, setJiraApiToken] = useState("");
+  const [jiraIssueKey, setJiraIssueKey] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,10 +33,25 @@ export function OnboardingWizard({ tenant }: { tenant: TenantContext }) {
     setLoading(true);
     setError(null);
     try {
-      const integrations = [];
-      if (wazuhUrl) integrations.push({ type: "wazuh", config: { api_url: wazuhUrl } });
-      if (thehiveUrl) integrations.push({ type: "thehive", config: { url: thehiveUrl } });
-      if (jiraUrl) integrations.push({ type: "jira", config: { url: jiraUrl } });
+      const integrations: Array<{ type: string; config: Record<string, string> }> = [];
+      if (wazuhUrl) {
+        const cfg: Record<string, string> = { api_url: wazuhUrl };
+        if (wazuhUser) cfg.username = wazuhUser;
+        if (wazuhPassword) cfg.password = wazuhPassword;
+        integrations.push({ type: "wazuh", config: cfg });
+      }
+      if (thehiveUrl) {
+        const cfg: Record<string, string> = { url: thehiveUrl };
+        if (thehiveApiKey) cfg.api_key = thehiveApiKey;
+        integrations.push({ type: "thehive", config: cfg });
+      }
+      if (jiraBaseUrl) {
+        const cfg: Record<string, string> = { base_url: jiraBaseUrl };
+        if (jiraEmail) cfg.email = jiraEmail;
+        if (jiraApiToken) cfg.api_token = jiraApiToken;
+        if (jiraIssueKey) cfg.issue_key = jiraIssueKey;
+        integrations.push({ type: "jira", config: cfg });
+      }
 
       const res = await fetch("/api/onboarding/complete", {
         method: "POST",
@@ -49,6 +70,10 @@ export function OnboardingWizard({ tenant }: { tenant: TenantContext }) {
       setLoading(false);
     }
   }
+
+  const inputClass =
+    "mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
+  const labelClass = "block text-xs font-medium text-muted-foreground";
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 py-8">
@@ -94,36 +119,54 @@ export function OnboardingWizard({ tenant }: { tenant: TenantContext }) {
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Integration credentials</CardTitle>
-            <CardDescription>Optional — configure ticketing and SIEM API access.</CardDescription>
+            <CardDescription>Optional — ADR-0015 schema; refine later under Tenants.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3">
-            <label className="block text-xs font-medium text-muted-foreground">
-              Wazuh API URL
-              <input
-                value={wazuhUrl}
-                onChange={(e) => setWazuhUrl(e.target.value)}
-                placeholder="https://wazuh.example:55000"
-                className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
-              />
-            </label>
-            <label className="block text-xs font-medium text-muted-foreground">
-              TheHive URL
-              <input
-                value={thehiveUrl}
-                onChange={(e) => setThehiveUrl(e.target.value)}
-                placeholder="https://thehive.example"
-                className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
-              />
-            </label>
-            <label className="block text-xs font-medium text-muted-foreground">
-              Jira URL
-              <input
-                value={jiraUrl}
-                onChange={(e) => setJiraUrl(e.target.value)}
-                placeholder="https://company.atlassian.net"
-                className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
-              />
-            </label>
+          <CardContent className="space-y-4">
+            <fieldset className="space-y-2 rounded-lg border border-border/60 p-3">
+              <legend className="px-1 text-xs font-semibold">Wazuh</legend>
+              <label className={labelClass}>
+                API URL
+                <input value={wazuhUrl} onChange={(e) => setWazuhUrl(e.target.value)} placeholder="https://wazuh:55000" className={inputClass} />
+              </label>
+              <label className={labelClass}>
+                Username
+                <input value={wazuhUser} onChange={(e) => setWazuhUser(e.target.value)} placeholder="wazuh" className={inputClass} />
+              </label>
+              <label className={labelClass}>
+                Password
+                <input type="password" value={wazuhPassword} onChange={(e) => setWazuhPassword(e.target.value)} className={inputClass} />
+              </label>
+            </fieldset>
+            <fieldset className="space-y-2 rounded-lg border border-border/60 p-3">
+              <legend className="px-1 text-xs font-semibold">TheHive</legend>
+              <label className={labelClass}>
+                URL
+                <input value={thehiveUrl} onChange={(e) => setThehiveUrl(e.target.value)} placeholder="https://thehive.example" className={inputClass} />
+              </label>
+              <label className={labelClass}>
+                API key
+                <input type="password" value={thehiveApiKey} onChange={(e) => setThehiveApiKey(e.target.value)} className={inputClass} />
+              </label>
+            </fieldset>
+            <fieldset className="space-y-2 rounded-lg border border-border/60 p-3">
+              <legend className="px-1 text-xs font-semibold">Jira</legend>
+              <label className={labelClass}>
+                Base URL
+                <input value={jiraBaseUrl} onChange={(e) => setJiraBaseUrl(e.target.value)} placeholder="https://company.atlassian.net" className={inputClass} />
+              </label>
+              <label className={labelClass}>
+                Email
+                <input value={jiraEmail} onChange={(e) => setJiraEmail(e.target.value)} placeholder="you@company.com" className={inputClass} />
+              </label>
+              <label className={labelClass}>
+                API token
+                <input type="password" value={jiraApiToken} onChange={(e) => setJiraApiToken(e.target.value)} className={inputClass} />
+              </label>
+              <label className={labelClass}>
+                Default issue key (comments)
+                <input value={jiraIssueKey} onChange={(e) => setJiraIssueKey(e.target.value)} placeholder="SEC-1" className={inputClass} />
+              </label>
+            </fieldset>
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => setStep(1)}>
                 Back

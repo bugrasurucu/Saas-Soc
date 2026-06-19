@@ -104,6 +104,13 @@ async def health() -> dict[str, str]:
     return {"status": "ok", "service": "saassoc-agent"}
 
 
+@app.get("/api/v1/platform/status")
+async def platform_status() -> dict[str, Any]:
+    from app.platform.status import get_platform_status
+
+    return get_platform_status()
+
+
 @app.post("/api/v1/alerts/ingest")
 async def ingest_alert(payload: WazuhAlertPayload) -> dict[str, Any]:
     return await ingest_wazuh_alert(payload.alert, payload.tenant_id)
