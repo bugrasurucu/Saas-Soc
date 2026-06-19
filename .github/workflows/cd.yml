@@ -73,8 +73,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4.2.2
 
-      - name: Setup kubectl & kustomize
+      - name: Setup kubectl
         uses: azure/setup-kubectl@v4
+        if: runner.os != 'macOS'
       - name: Install kustomize
         run: |
           curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
@@ -156,7 +157,6 @@ jobs:
       - uses: actions/checkout@v4.2.2
 
       - uses: azure/setup-kubectl@v4
-        if: runner.os != 'macOS'
         if: runner.os != 'macOS'
       - name: Install kustomize
         run: |
