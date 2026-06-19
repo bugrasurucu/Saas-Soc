@@ -1,0 +1,6 @@
+# Default owner for review requests
+* @bugrasurucu
+
+/.github/ @bugrasurucu
+/infra/ @bugrasurucu
+/docs/adr/ @bugrasurucu

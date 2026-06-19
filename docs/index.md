@@ -9,6 +9,7 @@ Autonomous MSSP SOC platform — architecture, deployment, and operations.
 | [Quick start](../README.md) | Developers (local Compose) |
 | [GitHub full access setup](how-to/github-full-access.md) | Repo admin — CI/CD, Pages, agent permissions |
 | [Production deployment](deployment/production.md) | DevOps — K8s + secrets |
+| [GitHub staging deploy](deployment/github-staging.md) | Self-contained K8s staging |
 | [Data flow architecture](architecture/data-flow.md) | Architects |
 
 ## Architecture Decision Records (ADR)

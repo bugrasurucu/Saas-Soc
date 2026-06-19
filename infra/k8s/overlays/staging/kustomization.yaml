@@ -10,6 +10,15 @@ resources:
   - ../../vector.yaml
   - ../../ingress.yaml
   - vector-configmap.yaml
+  - data-layer.yaml
+
+configMapGenerator:
+  - name: postgres-init
+    files:
+      - init.sql=../../../postgres/init.sql
+  - name: clickhouse-init
+    files:
+      - init.sql=../../../clickhouse/init.sql
 
 images:
   - name: saassoc/agent
@@ -24,3 +33,14 @@ images:
 
 patches:
   - path: ingress-patch.yaml
+    target:
+      kind: Ingress
+      name: saassoc
+  - path: agent-replicas-patch.yaml
+    target:
+      kind: Deployment
+      name: agent
+  - path: web-replicas-patch.yaml
+    target:
+      kind: Deployment
+      name: web

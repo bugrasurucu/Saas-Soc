@@ -93,20 +93,35 @@ jobs:
       - name: Apply secrets
         run: |
           kubectl create namespace saassoc-staging --dry-run=client -o yaml | kubectl apply -f -
-          kubectl -n saassoc-staging create secret generic saassoc-secrets \
-            --from-literal=DATABASE_URL="${{ secrets.DATABASE_URL }}" \
-            --from-literal=CLICKHOUSE_URL="${{ secrets.CLICKHOUSE_URL }}" \
-            --from-literal=RABBITMQ_URL="${{ secrets.RABBITMQ_URL }}" \
-            --from-literal=ANTHROPIC_API_KEY="${{ secrets.ANTHROPIC_API_KEY }}" \
-            --from-literal=CLERK_SECRET_KEY="${{ secrets.CLERK_SECRET_KEY }}" \
-            --from-literal=STRIPE_SECRET_KEY="${{ secrets.STRIPE_SECRET_KEY }}" \
-            --from-literal=AGENT_API_KEY="${{ secrets.AGENT_API_KEY }}" \
-            --from-literal=BILLING_WEBHOOK_SECRET="${{ secrets.BILLING_WEBHOOK_SECRET }}" \
-            --from-literal=INVESTIGATION_WORKER_MODE=external \
-            --dry-run=client -o yaml | kubectl apply -f -
+          if [ "${{ vars.STAGING_SELF_CONTAINED }}" = "true" ]; then
+            kubectl -n saassoc-staging create secret generic saassoc-secrets \
+              --from-literal=DATABASE_URL="postgresql+asyncpg://saassoc:saassoc_dev@postgres:5432/saassoc" \
+              --from-literal=CLICKHOUSE_URL="http://clickhouse:8123" \
+              --from-literal=REDIS_URL="redis://redis:6379/0" \
+              --from-literal=RABBITMQ_URL="amqp://saassoc:saassoc_dev@rabbitmq:5672/" \
+              --from-literal=ANTHROPIC_API_KEY="${{ secrets.ANTHROPIC_API_KEY }}" \
+              --from-literal=CLERK_SECRET_KEY="${{ secrets.CLERK_SECRET_KEY }}" \
+              --from-literal=STRIPE_SECRET_KEY="${{ secrets.STRIPE_SECRET_KEY }}" \
+              --from-literal=AGENT_API_KEY="${{ secrets.AGENT_API_KEY }}" \
+              --from-literal=BILLING_WEBHOOK_SECRET="${{ secrets.BILLING_WEBHOOK_SECRET }}" \
+              --from-literal=INVESTIGATION_WORKER_MODE=external \
+              --dry-run=client -o yaml | kubectl apply -f -
+          else
+            kubectl -n saassoc-staging create secret generic saassoc-secrets \
+              --from-literal=DATABASE_URL="${{ secrets.DATABASE_URL }}" \
+              --from-literal=CLICKHOUSE_URL="${{ secrets.CLICKHOUSE_URL }}" \
+              --from-literal=RABBITMQ_URL="${{ secrets.RABBITMQ_URL }}" \
+              --from-literal=ANTHROPIC_API_KEY="${{ secrets.ANTHROPIC_API_KEY }}" \
+              --from-literal=CLERK_SECRET_KEY="${{ secrets.CLERK_SECRET_KEY }}" \
+              --from-literal=STRIPE_SECRET_KEY="${{ secrets.STRIPE_SECRET_KEY }}" \
+              --from-literal=AGENT_API_KEY="${{ secrets.AGENT_API_KEY }}" \
+              --from-literal=BILLING_WEBHOOK_SECRET="${{ secrets.BILLING_WEBHOOK_SECRET }}" \
+              --from-literal=INVESTIGATION_WORKER_MODE=external \
+              --dry-run=client -o yaml | kubectl apply -f -
+          fi
 
       - name: Deploy
-        run: kubectl apply -k infra/k8s/overlays/staging
+        run: kubectl apply -k infra/k8s/overlays/staging --load-restrictor=LoadRestrictionsNone
 
       - name: Wait for rollouts
         run: |
@@ -159,7 +174,7 @@ jobs:
             --dry-run=client -o yaml | kubectl apply -f -
 
       - name: Deploy
-        run: kubectl apply -k infra/k8s/overlays/production
+        run: kubectl apply -k infra/k8s/overlays/production --load-restrictor=LoadRestrictionsNone
 
       - name: Wait for rollouts
         run: |

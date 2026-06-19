@@ -1,0 +1,113 @@
+name: Deploy (manual)
+
+# K8s deploy only — no image build. Use after CD has pushed to GHCR.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        required: true
+        default: staging
+        type: choice
+        options:
+          - staging
+          - production
+      image_tag:
+        description: GHCR image tag (default latest)
+        required: false
+        default: latest
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_PREFIX: ghcr.io/bugrasurucu
+
+jobs:
+  deploy:
+    name: Deploy ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/setup-kubectl@v4
+
+      - name: Install kustomize
+        run: |
+          curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
+          sudo mv kustomize /usr/local/bin/
+
+      - name: Configure kubeconfig
+        run: |
+          mkdir -p ~/.kube
+          echo "${{ secrets.KUBE_CONFIG }}" | base64 -d > ~/.kube/config
+
+      - name: Resolve overlay path
+        id: overlay
+        run: |
+          if [ "${{ inputs.environment }}" = "production" ]; then
+            echo "path=infra/k8s/overlays/production" >> "$GITHUB_OUTPUT"
+            echo "namespace=saassoc-prod" >> "$GITHUB_OUTPUT"
+          else
+            echo "path=infra/k8s/overlays/staging" >> "$GITHUB_OUTPUT"
+            echo "namespace=saassoc-staging" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set image tags
+        run: |
+          TAG="${{ inputs.image_tag }}"
+          cd "${{ steps.overlay.outputs.path }}"
+          kustomize edit set image \
+            saassoc/agent=${{ env.IMAGE_PREFIX }}/saassoc-agent:${TAG} \
+            saassoc/web=${{ env.IMAGE_PREFIX }}/saassoc-web:${TAG} \
+            saassoc/worker=${{ env.IMAGE_PREFIX }}/saassoc-worker:${TAG}
+
+      - name: Apply secrets (staging self-contained)
+        if: inputs.environment == 'staging' && vars.STAGING_SELF_CONTAINED == 'true'
+        run: |
+          NS="${{ steps.overlay.outputs.namespace }}"
+          kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f -
+          kubectl -n "$NS" create secret generic saassoc-secrets \
+            --from-literal=DATABASE_URL="postgresql+asyncpg://saassoc:saassoc_dev@postgres:5432/saassoc" \
+            --from-literal=CLICKHOUSE_URL="http://clickhouse:8123" \
+            --from-literal=REDIS_URL="redis://redis:6379/0" \
+            --from-literal=RABBITMQ_URL="amqp://saassoc:saassoc_dev@rabbitmq:5672/" \
+            --from-literal=ANTHROPIC_API_KEY="${{ secrets.ANTHROPIC_API_KEY }}" \
+            --from-literal=CLERK_SECRET_KEY="${{ secrets.CLERK_SECRET_KEY }}" \
+            --from-literal=STRIPE_SECRET_KEY="${{ secrets.STRIPE_SECRET_KEY }}" \
+            --from-literal=AGENT_API_KEY="${{ secrets.AGENT_API_KEY }}" \
+            --from-literal=BILLING_WEBHOOK_SECRET="${{ secrets.BILLING_WEBHOOK_SECRET }}" \
+            --from-literal=INVESTIGATION_WORKER_MODE=external \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Apply secrets (external data layer)
+        if: inputs.environment != 'staging' || vars.STAGING_SELF_CONTAINED != 'true'
+        run: |
+          NS="${{ steps.overlay.outputs.namespace }}"
+          EXTRA=""
+          if [ "${{ inputs.environment }}" = "production" ]; then
+            EXTRA="--from-literal=BILLING_ENFORCEMENT=true --from-literal=WRITE_MCP_ENABLED=false"
+          fi
+          kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f -
+          kubectl -n "$NS" create secret generic saassoc-secrets \
+            --from-literal=DATABASE_URL="${{ secrets.DATABASE_URL }}" \
+            --from-literal=CLICKHOUSE_URL="${{ secrets.CLICKHOUSE_URL }}" \
+            --from-literal=RABBITMQ_URL="${{ secrets.RABBITMQ_URL }}" \
+            --from-literal=ANTHROPIC_API_KEY="${{ secrets.ANTHROPIC_API_KEY }}" \
+            --from-literal=CLERK_SECRET_KEY="${{ secrets.CLERK_SECRET_KEY }}" \
+            --from-literal=STRIPE_SECRET_KEY="${{ secrets.STRIPE_SECRET_KEY }}" \
+            --from-literal=AGENT_API_KEY="${{ secrets.AGENT_API_KEY }}" \
+            --from-literal=BILLING_WEBHOOK_SECRET="${{ secrets.BILLING_WEBHOOK_SECRET }}" \
+            --from-literal=INVESTIGATION_WORKER_MODE=external \
+            $EXTRA \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Deploy
+        run: kubectl apply -k ${{ steps.overlay.outputs.path }} --load-restrictor=LoadRestrictionsNone
+
+      - name: Wait for rollouts
+        run: |
+          NS="${{ steps.overlay.outputs.namespace }}"
+          kubectl -n "$NS" rollout status deployment/agent --timeout=300s
+          kubectl -n "$NS" rollout status deployment/web --timeout=300s

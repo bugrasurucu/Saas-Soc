@@ -18,4 +18,6 @@ kubectl apply -k infra/k8s/
 | `vector.yaml` | Multi-SIEM ingest (Wazuh/Sentinel/Splunk) |
 | `ingress.yaml` | `app.saassoc.local` + `ingest.saassoc.local` |
 
-Postgres, ClickHouse, and RabbitMQ are expected as managed services or separate Helm charts in production.
+Postgres, ClickHouse, Redis, and RabbitMQ are included in the **staging** overlay (`data-layer.yaml`) for kind/dev clusters.
+
+Production expects managed data services or separate Helm charts; TLS via `cert-issuer.yaml` (cert-manager).

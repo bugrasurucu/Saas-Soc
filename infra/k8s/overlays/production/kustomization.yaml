@@ -10,6 +10,8 @@ resources:
   - ../../vector.yaml
   - ../../ingress.yaml
   - vector-configmap.yaml
+  # Apply after cert-manager is installed (see cert-issuer.yaml)
+  - cert-issuer.yaml
 
 images:
   - name: saassoc/agent
@@ -24,4 +26,14 @@ images:
 
 patches:
   - path: ingress-patch.yaml
-  - path: replicas-patch.yaml
+    target:
+      kind: Ingress
+      name: saassoc
+  - path: agent-replicas-patch.yaml
+    target:
+      kind: Deployment
+      name: agent
+  - path: web-replicas-patch.yaml
+    target:
+      kind: Deployment
+      name: web

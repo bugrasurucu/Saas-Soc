@@ -39,7 +39,7 @@ data:
     [sinks.clickhouse]
     type = "clickhouse"
     inputs = ["to_ocsf"]
-    endpoint = "${CLICKHOUSE_URL}"
+    endpoint = "http://clickhouse:8123"
     database = "saassoc"
     table = "ocsf_events"
     skip_unknown_fields = true
