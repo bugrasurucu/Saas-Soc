@@ -1,24 +1,20 @@
 # syntax=docker/dockerfile:1
-
-FROM node:20-alpine AS deps
-WORKDIR /app
-COPY package.json package-lock.json ./
-COPY apps/web/package.json ./apps/web/
-RUN npm ci --workspace=web
+# Build from repo root: docker build -f apps/web/Dockerfile .
 
 FROM node:20-alpine AS builder
 WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
 COPY package.json package-lock.json ./
-COPY apps/web ./apps/web
+COPY apps/web/package.json ./apps/web/
 COPY packages ./packages
+RUN npm ci --workspace=web
+COPY apps/web ./apps/web
 ENV NEXT_TELEMETRY_DISABLED=1
 ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
 ARG NEXT_PUBLIC_AGENT_API_URL=/api/agent
 ENV NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 ENV NEXT_PUBLIC_AGENT_API_URL=$NEXT_PUBLIC_AGENT_API_URL
-RUN mkdir -p apps/web/public
-RUN npm run build --workspace=web
+WORKDIR /app/apps/web
+RUN mkdir -p public && npm run build
 
 FROM node:20-alpine AS runner
 WORKDIR /app

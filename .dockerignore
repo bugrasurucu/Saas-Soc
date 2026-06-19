@@ -1,0 +1,11 @@
+node_modules
+.git
+.next
+apps/web/.next
+apps/agent/.venv
+**/__pycache__
+*.md
+.cursor
+infra/data
+.env
+.env.*
