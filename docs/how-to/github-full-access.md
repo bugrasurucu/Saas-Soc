@@ -83,7 +83,7 @@ gh auth login --with-token <<< "$GH_TOKEN"
 
 ### `production`
 - Aynı secrets (prod değerleriyle)
-- **Required reviewers:** kendini ekle (manuel onay kapısı)
+- **Required reviewers:** GitHub Pro/Team gerekir; free planda kapalı bırak veya CD'yi `workflow_dispatch` ile manuel çalıştır
 - **Wait timer:** isteğe bağlı 5 dk
 
 ### Environment secrets tablosu
