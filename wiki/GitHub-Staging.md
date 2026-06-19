@@ -14,7 +14,7 @@ Namespace `saassoc-staging`:
 
 ```bash
 kind create cluster --name saassoc
-./scripts/k8s-prepare-staging.sh
+./scripts/k8s-prepare-staging.sh   # .env yükleme — localhost URL secret'ı bozar
 ```
 
 ## Erişim

@@ -24,11 +24,18 @@ fi
 
 kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f -
 
+# Self-contained staging always uses in-cluster service DNS.
+# Do not source host .env before this script (localhost URLs break pods).
+DB_URL="postgresql+asyncpg://saassoc:saassoc_dev@postgres:5432/saassoc"
+CH_URL="http://clickhouse:8123"
+REDIS_URL_IN="redis://redis:6379/0"
+RMQ_URL="amqp://saassoc:saassoc_dev@rabbitmq:5672/"
+
 kubectl -n "$NS" create secret generic saassoc-secrets \
-  --from-literal=DATABASE_URL="${DATABASE_URL:-postgresql+asyncpg://saassoc:saassoc_dev@postgres:5432/saassoc}" \
-  --from-literal=CLICKHOUSE_URL="${CLICKHOUSE_URL:-http://clickhouse:8123}" \
-  --from-literal=REDIS_URL="${REDIS_URL:-redis://redis:6379/0}" \
-  --from-literal=RABBITMQ_URL="${RABBITMQ_URL:-amqp://saassoc:saassoc_dev@rabbitmq:5672/}" \
+  --from-literal=DATABASE_URL="$DB_URL" \
+  --from-literal=CLICKHOUSE_URL="$CH_URL" \
+  --from-literal=REDIS_URL="$REDIS_URL_IN" \
+  --from-literal=RABBITMQ_URL="$RMQ_URL" \
   --from-literal=INVESTIGATION_WORKER_MODE="${INVESTIGATION_WORKER_MODE:-external}" \
   --from-literal=ANTHROPIC_API_KEY="${ANTHROPIC_API_KEY:-}" \
   --from-literal=CLERK_SECRET_KEY="${CLERK_SECRET_KEY:-}" \
@@ -37,6 +44,8 @@ kubectl -n "$NS" create secret generic saassoc-secrets \
   --from-literal=BILLING_WEBHOOK_SECRET="${BILLING_WEBHOOK_SECRET:-local-webhook-secret}" \
   --from-literal=WRITE_MCP_ENABLED="${WRITE_MCP_ENABLED:-false}" \
   --dry-run=client -o yaml | kubectl apply -f -
+
+kubectl -n "$NS" rollout restart deployment/agent deployment/worker 2>/dev/null || true
 
 kubectl kustomize "$OVERLAY" --load-restrictor LoadRestrictionsNone | kubectl apply -f -
 

@@ -67,7 +67,17 @@ https://github.com/bugrasurucu/Saas-Soc/wiki/_new
 
 `conftest.py` engine dispose — güncel `main` kullan.
 
-## Clerk dashboard boş
+## K8s ingest 500 / Connection refused (Postgres)
+
+**Sebep:** `source .env` sonrası `k8s-prepare-staging.sh` — secret'larda `localhost` URL.
+
+**Çözüm:** Script'i `.env` yüklemeden çalıştır:
+
+```bash
+./scripts/k8s-prepare-staging.sh
+```
+
+Script artık her zaman in-cluster DNS kullanır (`postgres:5432`).
 
 `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` + `CLERK_SECRET_KEY` + tenant provision.
 
