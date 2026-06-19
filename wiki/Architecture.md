@@ -1,43 +1,79 @@
 # Architecture
 
+## Sistem diyagramı
+
 ```mermaid
 flowchart TB
   subgraph ingest [Ingest]
-    V[Vector :9001-9003]
+    WZ[Wazuh]
+    SE[Sentinel]
+    SP[Splunk]
+    V[Vector]
   end
   subgraph app [App tier]
-    W[Next.js web]
-    A[FastAPI agent]
-    WK[RabbitMQ worker]
+    WEB[Next.js web]
+    AG[FastAPI agent]
+    WK[Worker]
   end
   subgraph data [Data]
     PG[(PostgreSQL)]
     CH[(ClickHouse)]
     RMQ[RabbitMQ]
+    RD[Redis]
   end
+  subgraph out [Output]
+    TH[TheHive]
+    JR[Jira]
+  end
+  WZ & SE & SP --> V
   V --> CH
-  W --> A
-  A --> PG
-  A --> CH
-  WK --> A
+  WEB --> AG
+  AG --> PG
+  AG --> CH
+  AG --> RD
   RMQ --> WK
+  WK --> AG
+  AG --> TH
+  AG --> JR
 ```
 
-## Investigation pipeline
+## Katmanlar
 
-```
-supervisor → bounded_rules → enrichment → triage → report
-```
+### Control plane (`apps/web`)
 
-1. **Bounded rules** — YAML, LLM'den önce
-2. **Enrichment** — MCP (threat-intel, Wazuh, ClickHouse)
-3. **Triage** — heuristic + optional Claude
-4. **Report** — TheHive/Jira publish
+- Tenant dashboard, metrikler, audit explorer
+- Onboarding wizard (`/onboarding`)
+- Rules designer (`/dashboard/rules`)
+- Clerk auth + Stripe billing UI
+- Drizzle read-only Postgres
 
-## Multi-tenant
+### Investigation engine (`apps/agent`)
 
-- Clerk org → `tenants.clerk_org_id`
-- Agent `tenant_id` ile izolasyon
-- Vector ingest body'de `tenant_id`
+- Alert ingest → OCSF → job queue
+- Pipeline: supervisor → bounded_rules → enrichment → triage → report
+- MCP gateway (read-only + guarded write)
+- Billing quota enforcement
 
-Detay: [ADR-Index](ADR-Index) · [docs](https://bugrasurucu.github.io/Saas-Soc/)
+### Ingest (`infra/vector`)
+
+HTTP endpoint'ler tenant başına `tenant_id` body alanı ile çok kiracılı.
+
+### Data split (ADR-0001)
+
+| Store | Veri |
+|-------|------|
+| PostgreSQL | tenants, users, jobs, billing |
+| ClickHouse | OCSF events, agent audit trail |
+
+## Worker modları
+
+| Mod | Env | Davranış |
+|-----|-----|----------|
+| `embedded` | default | Agent Postgres poll (5s) |
+| `external` | `INVESTIGATION_WORKER_MODE=external` | `apps/worker` + RabbitMQ |
+
+## İlgili sayfalar
+
+- [[Data-Flow]] — sequence diagram
+- [[Investigation-Pipeline]] — node detayı
+- [[ADR-Index]] — karar kayıtları

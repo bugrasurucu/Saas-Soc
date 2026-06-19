@@ -1,20 +1,18 @@
 # CI/CD and Deploy
 
-## GitHub Actions
+GitHub Actions — canonical pipeline.
+
+## Workflow'lar
 
 | Workflow | Tetik | Amaç |
 |----------|-------|------|
-| `ci.yml` | push/PR `main` | pytest, web build |
-| `cd.yml` | push `main` | GHCR image push |
-| `deploy-manual.yml` | **manuel** | K8s staging deploy |
+| `ci.yml` | push/PR `main` | pytest, web build, docker dry-run |
+| `cd.yml` | push `main` | GHCR push + K8s deploy (gated) |
+| `deploy-manual.yml` | manuel | K8s only (image build yok) |
+| `wiki-sync.yml` | push `wiki/**` | Wiki senkron |
+| Pages | push `docs/**` | GitHub Pages |
 
-Pipeline'ı manuel tetiklemek için:
-
-```bash
-gh workflow run deploy-manual.yml --repo bugrasurucu/Saas-Soc
-```
-
-## Container images
+## Images
 
 ```
 ghcr.io/bugrasurucu/saassoc-agent:latest
@@ -22,24 +20,38 @@ ghcr.io/bugrasurucu/saassoc-web:latest
 ghcr.io/bugrasurucu/saassoc-worker:latest
 ```
 
-## K8s staging (self-contained)
+## Deploy gate
 
-Staging overlay Postgres + ClickHouse + Redis + RabbitMQ içerir.
+| Variable | Açıklama |
+|----------|----------|
+| `K8S_DEPLOY_ENABLED` | `true` → CD deploy job |
+| `STAGING_SELF_CONTAINED` | `true` → in-cluster DB URL |
+
+Secret: `KUBE_CONFIG` (base64 kubeconfig) — **cloud cluster veya self-hosted runner** gerekir.
+
+## Manuel deploy
 
 ```bash
-# Cluster hazırlığı (kind örneği)
-kind create cluster --name saassoc
-
-# ConfigMap'ler + deploy
-./scripts/k8s-prepare-staging.sh
+gh workflow run deploy-manual.yml \
+  -f environment=staging \
+  -f image_tag=latest
 ```
 
-`K8S_DEPLOY_ENABLED=true` ve `KUBE_CONFIG` secret'ı ile CD otomatik deploy eder.
+## Akış
 
-## Secrets (GitHub Environments)
+```
+PR → ci.yml
+main → cd.yml → build/push GHCR → [K8S_DEPLOY_ENABLED] → staging → production
+```
 
-`staging` / `production` — bkz. [how-to](https://github.com/bugrasurucu/Saas-Soc/blob/main/docs/how-to/github-full-access.md)
+## Wiki senkron
 
-## TLS
+```bash
+./scripts/sync-wiki.sh
+```
 
-Production ingress: cert-manager + Let's Encrypt (`infra/k8s/overlays/production/cert-issuer.yaml`)
+## İlgili
+
+- [[GitHub-Staging]] — kind local
+- [[Production-Deploy]] — prod checklist
+- [[GitHub-Setup]] — secrets & PAT
