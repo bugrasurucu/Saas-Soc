@@ -11,7 +11,7 @@
 | **Tenant** | An MSSP customer with isolated data and integration credentials |
 | **OCSF event** | Normalized security log in Open Cybersecurity Schema Framework format |
 | **Audit trail** | White-box record of every agent step, tool call, and reasoning |
-| **Bounded reasoning** | Deterministic YAML rules applied before LLM ReAct loop |
+| **Bounded reasoning** | Deterministic YAML rules applied before optional LLM triage |
 | **Headless output** | Investigation reports written to TheHive/Jira, not the admin dashboard |
 
 ## OCSF classes (MVP)

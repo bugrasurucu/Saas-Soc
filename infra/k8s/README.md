@@ -1,4 +1,4 @@
-# Kubernetes deployment (Faz 4)
+# Kubernetes deployment (Faz 4–5)
 
 Apply with [Kustomize](https://kustomize.io/):
 
@@ -12,12 +12,19 @@ kubectl apply -k infra/k8s/
 
 | Manifest | Purpose |
 |----------|---------|
-| `agent.yaml` | FastAPI investigation service (2 replicas) |
+| `agent.yaml` | FastAPI investigation service |
 | `web.yaml` | Next.js control plane |
 | `worker.yaml` | RabbitMQ investigation consumer |
 | `vector.yaml` | Multi-SIEM ingest (Wazuh/Sentinel/Splunk) |
 | `ingress.yaml` | `app.saassoc.local` + `ingest.saassoc.local` |
 
-Postgres, ClickHouse, Redis, and RabbitMQ are included in the **staging** overlay (`data-layer.yaml`) for kind/dev clusters.
+## Overlays
 
-Production expects managed data services or separate Helm charts; TLS via `cert-issuer.yaml` (cert-manager).
+| Overlay | Namespace | Data layer |
+|---------|-----------|------------|
+| `overlays/staging` | `saassoc-staging` | Self-contained (`data-layer.yaml`) for kind |
+| `overlays/production` | `saassoc-prod` | External managed DB (secrets) |
+
+Staging CD: image load before deploy, Postgres migrations, smoke test — see `docs/deployment/github-staging.md`.
+
+Production gated by `PRODUCTION_DEPLOY_ENABLED` (ADR-0012).

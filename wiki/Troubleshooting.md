@@ -27,7 +27,9 @@ docker compose -f infra/docker-compose.yml ps
 pg_isready -h localhost -p 5433 -U saassoc
 ```
 
-## ClickHouse ingest yok
+## ClickHouse ingest uyarısı
+
+`time` alanı ISO string ise insert başarısız olabilirdi — `3369aa6+` ile datetime normalize edildi. Hâlâ sorun:
 
 ```bash
 curl http://localhost:8124/ping
@@ -38,17 +40,24 @@ docker compose -f infra/docker-compose.yml logs clickhouse
 
 | Kontrol | Çözüm |
 |---------|-------|
-| Worker mode | `INVESTIGATION_WORKER_MODE=embedded` (default) |
-| RabbitMQ | `--profile phase2` + external worker |
-| Logs | `docker compose logs agent` |
-
-## K8s ImagePullBackOff
-
-GHCR private → local build + kind load:
+| `INVESTIGATION_WORKER_MODE=external` | RabbitMQ ayakta mı? Agent forwarder logları |
+| RabbitMQ publish fail | Geçici — agent retry + pending forwarder (`e5e9976+`) |
+| `tenant_rules` yok | `./scripts/apply-postgres-migrations.sh` |
+| Embedded mode | `INVESTIGATION_WORKER_MODE=embedded` (local compose) |
 
 ```bash
-docker build -t ghcr.io/bugrasurucu/saassoc-agent:latest apps/agent
-kind load docker-image ghcr.io/bugrasurucu/saassoc-agent:latest --name saassoc
+kubectl -n saassoc-staging logs deployment/agent | rg -i rabbit
+kubectl -n saassoc-staging logs deployment/worker --tail=30
+```
+
+## K8s ImagePullBackOff (GHCR 401)
+
+kind private GHCR çekemez. CD sırası: **önce** `kind-refresh-images.sh --load-only`, **sonra** deploy.
+
+Manuel:
+
+```bash
+IMAGE_TAG=<sha> ./scripts/kind-refresh-images.sh
 ```
 
 ## K8s web CrashLoop (MODULE_NOT_FOUND)
@@ -77,25 +86,20 @@ https://github.com/bugrasurucu/Saas-Soc/wiki/_new
 ./scripts/k8s-prepare-staging.sh
 ```
 
-Script artık her zaman in-cluster DNS kullanır (`postgres:5432`).
-
-## Kind ingress / staging.app.saassoc.io açılmıyor
+## Kind ingress / localhost
 
 | Belirti | Çözüm |
 |---------|-------|
 | Domain çözülmüyor | `/etc/hosts`: `127.0.0.1 staging.app.saassoc.io` |
-| Port 80 timeout | Port-forward **8080** — URL: `http://staging.app.saassoc.io:8080` |
-| Hosts istemiyorum | `http://localhost:8080` (ingress `localhost` host) |
-| `127.0.0.1:8080` 404 | Ingress IP host desteklemez — `localhost:8080` veya `:3002` kullan |
-| Port-forward düştü | Pod rollout sonrası normal — `./scripts/staging-connect.sh` |
+| Port 80 timeout | `http://localhost:8080` |
+| Port-forward düştü | `./scripts/staging-connect.sh` |
 
-## Port-forward lost connection to pod
+## Clerk / Stripe demo modu
 
-Deploy sonrası pod yenilenir; kubectl port-forward kopar. Script'i yeniden çalıştır.
-
-`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` + `CLERK_SECRET_KEY` + tenant provision.
+Secret yoksa dashboard **demo tenant** + `PlatformStatusBanner`. Bkz. [[Operator-Checklist]].
 
 ## Daha fazla
 
 - [ADR-0007](https://github.com/bugrasurucu/Saas-Soc/blob/main/docs/adr/0007-nextjs-dev-cache.md)
 - [[Local-Development]]
+- [[Operator-Checklist]]

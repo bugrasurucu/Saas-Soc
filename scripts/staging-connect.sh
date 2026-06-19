@@ -50,6 +50,7 @@ start_pf() {
       echo "  ✓ $name :$port (pid $(cat "$PID_DIR/$name.pid"))"
       return 0
     fi
+
     sleep 0.2
   done
   echo "  ✗ $name :$port failed — see $PID_DIR/$name.log" >&2

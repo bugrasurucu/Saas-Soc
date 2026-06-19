@@ -1,6 +1,6 @@
 # GitHub Staging
 
-Self-contained K8s staging overlay.
+Self-contained K8s staging overlay (kind + self-hosted runner).
 
 ## İçerik
 
@@ -20,44 +20,57 @@ kind create cluster --name saassoc
 ## Erişim
 
 ```bash
-./scripts/staging-connect.sh    # background tunnels (CD sonrası otomatik yenilenir)
+./scripts/staging-connect.sh    # background tunnels (önerilen)
 # veya ./scripts/port-forward-staging.sh   # foreground
 ```
 
-`staging.app.saassoc.io:8080` için bir kez:
+| URL | Açıklama |
+|-----|----------|
+| http://localhost:8080 | Ingress → web + `/api/agent` |
+| http://127.0.0.1:3002 | Web service doğrudan |
+| http://127.0.0.1:8001/health | Agent |
 
-```bash
-sudo sh -c 'echo "127.0.0.1 staging.app.saassoc.io staging.ingest.saassoc.io" >> /etc/hosts'
-```
-
-`./scripts/local-staging-access.sh` — pod durumu + notlar.
+`staging.app.saassoc.io:8080` için `/etc/hosts` gerekir — bkz. `./scripts/local-staging-access.sh`.
 
 ## GitHub variables
 
 | Variable | Değer |
 |----------|-------|
 | `STAGING_SELF_CONTAINED` | `true` |
-| `K8S_DEPLOY_ENABLED` | `false` (local kind için) |
+| `K8S_DEPLOY_ENABLED` | `true` |
+| `DEPLOY_RUNNER` | `self-hosted` |
+| `PRODUCTION_DEPLOY_ENABLED` | `false` (production hazır olunca `true`) |
 
-## Secrets (staging environment)
+## CD akışı (main push)
 
-Cloud deploy için: `KUBE_CONFIG`, Clerk, Stripe, `AGENT_API_KEY`.
+1. GHCR image build + push
+2. **kind load** (deploy öncesi — ImagePullBackOff önler)
+3. Secret apply + kubectl deploy
+4. Postgres migrations (`apply-postgres-migrations.sh`)
+5. Staging smoke + port-forward refresh
 
-Self-contained modda `DATABASE_URL` gerekmez — overlay data-layer kullanılır.
+## Operatör araçları
 
-## Init SQL
+```bash
+./scripts/staging-smoke.sh
+./scripts/apply-postgres-migrations.sh
+./scripts/kind-refresh-images.sh
+./scripts/gh-staging-secrets-status.sh
+```
 
-Kustomize `configMapGenerator`:
+Secret listesi: [[Operator-Checklist]]
 
-- `infra/postgres/init.sql`
-- `infra/clickhouse/init.sql`
+## Init SQL + migrations
+
+- Yeni cluster: `infra/postgres/init.sql` (ConfigMap)
+- Mevcut PVC: `infra/postgres/migrations/*.sql` via CD veya `./scripts/apply-postgres-migrations.sh`
 
 ## Ingress host'lar
 
 | Host | Servis |
 |------|--------|
-| `localhost` | web + `/api/agent` (kind local → `http://localhost:8080`) |
-| `staging.app.saassoc.io` | web + `/api/agent` (+ `/etc/hosts`) |
+| `localhost` | web + `/api/agent` |
+| `staging.app.saassoc.io` | web (+ `/etc/hosts`) |
 | `staging.ingest.saassoc.io` | vector :9001 |
 
 Overlay: `infra/k8s/overlays/staging/`

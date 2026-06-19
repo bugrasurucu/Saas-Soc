@@ -43,7 +43,9 @@ gh workflow run deploy-manual.yml \
 
 ```
 PR → ci.yml
-main → cd.yml → build/push GHCR → [K8S_DEPLOY_ENABLED] → staging → production
+main → cd.yml → build/push GHCR
+  → [self-hosted] kind load → deploy → migrations → smoke → port-forward refresh
+  → [PRODUCTION_DEPLOY_ENABLED] → production
 ```
 
 ## Wiki senkron
@@ -55,5 +57,6 @@ main → cd.yml → build/push GHCR → [K8S_DEPLOY_ENABLED] → staging → pro
 ## İlgili
 
 - [[GitHub-Staging]] — kind local
+- [[Operator-Checklist]] — secrets & go-live
 - [[Production-Deploy]] — prod checklist
 - [[GitHub-Setup]] — secrets & PAT

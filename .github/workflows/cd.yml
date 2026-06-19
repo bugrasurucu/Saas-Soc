@@ -218,6 +218,10 @@ jobs:
             --from-literal=ANTHROPIC_API_KEY="${{ secrets.ANTHROPIC_API_KEY }}" \
             --from-literal=CLERK_SECRET_KEY="${{ secrets.CLERK_SECRET_KEY }}" \
             --from-literal=STRIPE_SECRET_KEY="${{ secrets.STRIPE_SECRET_KEY }}" \
+            --from-literal=STRIPE_WEBHOOK_SECRET="${{ secrets.STRIPE_WEBHOOK_SECRET }}" \
+            --from-literal=STRIPE_STARTER_PRICE_ID="${{ secrets.STRIPE_STARTER_PRICE_ID }}" \
+            --from-literal=STRIPE_PRO_PRICE_ID="${{ secrets.STRIPE_PRO_PRICE_ID }}" \
+            --from-literal=STRIPE_ENTERPRISE_PRICE_ID="${{ secrets.STRIPE_ENTERPRISE_PRICE_ID }}" \
             --from-literal=AGENT_API_KEY="${{ secrets.AGENT_API_KEY }}" \
             --from-literal=BILLING_WEBHOOK_SECRET="${{ secrets.BILLING_WEBHOOK_SECRET }}" \
             --from-literal=BILLING_ENFORCEMENT=true \
