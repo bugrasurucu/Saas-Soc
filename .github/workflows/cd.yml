@@ -67,6 +67,9 @@ jobs:
     runs-on: ${{ vars.DEPLOY_RUNNER || 'ubuntu-latest' }}
     environment: staging
     if: github.ref == 'refs/heads/main' && vars.K8S_DEPLOY_ENABLED == 'true'
+    permissions:
+      contents: read
+      packages: read
     steps:
       - uses: actions/checkout@v4
 
@@ -123,10 +126,23 @@ jobs:
       - name: Deploy
         run: kubectl kustomize infra/k8s/overlays/staging --load-restrictor LoadRestrictionsNone | kubectl apply -f -
 
+      - name: Load images into kind (self-hosted)
+        if: vars.DEPLOY_RUNNER == 'self-hosted'
+        env:
+          IMAGE_TAG: ${{ needs.build-and-push.outputs.image_tag }}
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          chmod +x scripts/kind-refresh-images.sh scripts/staging-smoke.sh
+          IMAGE_TAG="$IMAGE_TAG" ./scripts/kind-refresh-images.sh
+
       - name: Wait for rollouts
         run: |
           kubectl -n saassoc-staging rollout status deployment/agent --timeout=180s
           kubectl -n saassoc-staging rollout status deployment/web --timeout=180s
+
+      - name: Staging smoke (self-hosted)
+        if: vars.DEPLOY_RUNNER == 'self-hosted'
+        run: ./scripts/staging-smoke.sh
 
   deploy-production:
     name: Deploy production

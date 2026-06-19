@@ -12,16 +12,13 @@ kind create cluster --name saassoc
 
 ## 2. Register self-hosted runner
 
-Repo → **Settings** → **Actions** → **Runners** → **New self-hosted runner** → macOS.
-
 ```bash
-mkdir -p ~/actions-runner && cd ~/actions-runner
-# GitHub'dan verilen curl | tar ve ./config.sh komutlarını çalıştır
-./config.sh --url https://github.com/bugrasurucu/Saas-Soc --token <TOKEN>
-./run.sh
+chmod +x scripts/install-actions-runner.sh
+./scripts/install-actions-runner.sh
+cd ~/actions-runner-saassoc && ./run.sh
 ```
 
-Runner'ı arka planda tut (launchd veya `tmux`).
+Veya manuel: Repo → **Settings** → **Actions** → **Runners** → **New self-hosted runner**.
 
 ## 3. GitHub repo variables
 

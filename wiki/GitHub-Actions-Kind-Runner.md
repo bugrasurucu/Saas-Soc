@@ -14,8 +14,9 @@ Aynı Mac'te **self-hosted runner** + `KUBE_CONFIG` secret.
 
 1. `./scripts/k8s-prepare-staging.sh`
 2. `./scripts/staging-smoke.sh` — e2e doğrula
-3. Repo → Settings → Actions → Runners → self-hosted kur
-4. Variables:
+3. `./scripts/install-actions-runner.sh` — runner kur
+4. `cd ~/actions-runner-saassoc && ./run.sh` — runner başlat
+5. Variables:
 
 ```bash
 gh variable set DEPLOY_RUNNER --body "self-hosted" --repo bugrasurucu/Saas-Soc
