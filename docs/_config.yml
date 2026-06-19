@@ -1,0 +1,9 @@
+title: Saas-Soc Docs
+description: Autonomous MSSP SOC platform documentation
+theme: jekyll-theme-cayman
+markdown: GFM
+plugins:
+  - jekyll-relative-links
+relative_links:
+  enabled: true
+  collections: true

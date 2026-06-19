@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation (GitHub Pages)
+    url: https://bugrasurucu.github.io/Saas-Soc/
+    about: Architecture, deployment, and how-to guides
+  - name: Security report
+    url: https://github.com/bugrasurucu/Saas-Soc/security/policy
+    about: Report a vulnerability privately

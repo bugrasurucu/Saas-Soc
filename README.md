@@ -95,3 +95,7 @@ GitHub Actions on every PR and `main` push:
 | [cd.yml](.github/workflows/cd.yml) | Push images to GHCR → staging → production |
 
 Configure GitHub Environments `staging` and `production` with secrets listed in [production.md](docs/deployment/production.md).
+
+**Documentation site:** https://bugrasurucu.github.io/Saas-Soc/ (GitHub Pages from `/docs`)
+
+**GitHub setup how-to:** [docs/how-to/github-full-access.md](docs/how-to/github-full-access.md)
