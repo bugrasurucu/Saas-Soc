@@ -19,13 +19,13 @@ Modular monorepo with phase-gated capability rollout:
 | **2** | Multi-tenant SaaS | ✅ Clerk, RabbitMQ profile, worker, Drizzle, Jenkins |
 | **3** | Commercial | ✅ Stripe quotas, rules designer, onboarding wizard |
 | **4** | Scale & autonomy | ✅ Sentinel/Splunk Vector, guarded write MCP, K8s manifests |
-| **5** | Product hardening | 🔄 Per-tenant rules (ADR-0014), Clerk/Stripe prod wiring, integrations |
+| **5** | Product hardening | 🔄 Rules + integrations (ADR-0014/0015), Clerk/Stripe staging |
 
 ### Faz 5 (in progress)
 
-- Per-tenant bounded rules in Postgres (`tenant_rules`)
-- Clerk + Stripe secrets in staging/production
-- Tenant integration config → agent publish path
+- ✅ Per-tenant bounded rules in Postgres (`tenant_rules`, ADR-0014)
+- ✅ Tenant integration resolver → TheHive/Jira publish (ADR-0015)
+- 🔄 Clerk + Stripe secrets in staging (build + runtime); Anthropic LLM key
 
 ## Deferred (post-roadmap)
 
@@ -67,6 +67,6 @@ Modular monorepo with phase-gated capability rollout:
 
 ## References
 
-- ADR-0001 through ADR-0014
+- ADR-0001 through ADR-0015
 - `infra/k8s/README.md`
 - `docs/architecture/data-flow.md`

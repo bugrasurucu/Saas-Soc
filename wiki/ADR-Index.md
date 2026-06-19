@@ -18,6 +18,7 @@ Architecture Decision Records — tam metin `docs/adr/`.
 | [0012](https://github.com/bugrasurucu/Saas-Soc/blob/main/docs/adr/0012-production-deployment.md) | Production deploy | [[Production-Deploy]] |
 | [0013](https://github.com/bugrasurucu/Saas-Soc/blob/main/docs/adr/0013-github-platform.md) | GitHub platform | [[GitHub-Setup]] |
 | [0014](https://github.com/bugrasurucu/Saas-Soc/blob/main/docs/adr/0014-per-tenant-rules.md) | Per-tenant rules | [[Rules-Designer]] |
+| [0015](https://github.com/bugrasurucu/Saas-Soc/blob/main/docs/adr/0015-tenant-integrations-auth-plane.md) | Tenant integrations + auth plane | [[Multi-Tenant-and-RBAC]] |
 
 ## Faz özeti (ADR-0006)
 

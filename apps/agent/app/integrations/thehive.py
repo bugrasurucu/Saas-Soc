@@ -7,14 +7,17 @@ from typing import Any
 
 import httpx
 
-from app.config import settings
+from app.integrations.resolver import fetch_integration_config, resolve_thehive_credentials
 
 logger = logging.getLogger(__name__)
 
 
 async def publish_to_thehive(report: dict[str, Any], tenant_id: str) -> dict[str, Any]:
-    if not settings.thehive_url or not settings.thehive_api_key:
-        logger.info("TheHive not configured — skipping publish")
+    tenant_config = await fetch_integration_config(tenant_id, "thehive")
+    url, api_key = resolve_thehive_credentials(tenant_config)
+
+    if not url or not api_key:
+        logger.info("TheHive not configured for tenant %s — skipping publish", tenant_id)
         return {"status": "skipped", "reason": "not_configured"}
 
     payload = {
@@ -28,9 +31,9 @@ async def publish_to_thehive(report: dict[str, Any], tenant_id: str) -> dict[str
     try:
         async with httpx.AsyncClient() as client:
             resp = await client.post(
-                f"{settings.thehive_url}/api/case",
+                f"{url}/api/case",
                 json=payload,
-                headers={"Authorization": f"Bearer {settings.thehive_api_key}"},
+                headers={"Authorization": f"Bearer {api_key}"},
                 timeout=15,
             )
             if resp.status_code in (200, 201):

@@ -7,19 +7,21 @@ from typing import Any
 
 import httpx
 
-from app.config import settings
+from app.integrations.resolver import fetch_integration_config, resolve_jira_credentials
 
 logger = logging.getLogger(__name__)
 
 
 async def publish_to_jira(report: dict[str, Any], tenant_id: str) -> dict[str, Any]:
-    if not settings.jira_url or not settings.jira_email or not settings.jira_api_token:
-        logger.info("Jira not configured — skipping publish")
+    tenant_config = await fetch_integration_config(tenant_id, "jira")
+    base_url, email, api_token, issue_key = resolve_jira_credentials(tenant_config)
+
+    if not base_url or not email or not api_token:
+        logger.info("Jira not configured for tenant %s — skipping publish", tenant_id)
         return {"status": "skipped", "reason": "not_configured"}
 
-    issue_key = settings.jira_url.split("/")[-1] if "/browse/" in settings.jira_url else None
     if not issue_key:
-        logger.info("Jira issue key not in URL — skipping comment")
+        logger.info("Jira issue_key missing for tenant %s — skipping comment", tenant_id)
         return {"status": "skipped", "reason": "no_issue_key"}
 
     comment_body = {
@@ -38,9 +40,9 @@ async def publish_to_jira(report: dict[str, Any], tenant_id: str) -> dict[str, A
     try:
         async with httpx.AsyncClient() as client:
             resp = await client.post(
-                f"{settings.jira_url.rsplit('/browse/', 1)[0]}/rest/api/3/issue/{issue_key}/comment",
+                f"{base_url}/rest/api/3/issue/{issue_key}/comment",
                 json=comment_body,
-                auth=(settings.jira_email, settings.jira_api_token),
+                auth=(email, api_token),
                 headers={"Content-Type": "application/json"},
                 timeout=15,
             )

@@ -6,9 +6,22 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 const INTEGRATION_TYPES = [
-  { type: "wazuh", label: "Wazuh", placeholder: '{"api_url": "https://wazuh:55000"}' },
-  { type: "thehive", label: "TheHive", placeholder: '{"url": "https://thehive.example"}' },
-  { type: "jira", label: "Jira", placeholder: '{"url": "https://company.atlassian.net"}' },
+  {
+    type: "wazuh",
+    label: "Wazuh",
+    placeholder: '{"api_url": "https://wazuh:55000", "username": "wazuh", "password": ""}',
+  },
+  {
+    type: "thehive",
+    label: "TheHive",
+    placeholder: '{"url": "https://thehive.example", "api_key": "YOUR_TOKEN"}',
+  },
+  {
+    type: "jira",
+    label: "Jira",
+    placeholder:
+      '{"base_url": "https://company.atlassian.net", "email": "you@company.com", "api_token": "...", "issue_key": "SEC-1"}',
+  },
 ] as const;
 
 export function IntegrationsForm({ tenantId }: { tenantId: string }) {
