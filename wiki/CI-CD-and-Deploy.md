@@ -25,6 +25,7 @@ ghcr.io/bugrasurucu/saassoc-worker:latest
 | Variable | Açıklama |
 |----------|----------|
 | `K8S_DEPLOY_ENABLED` | `true` → CD deploy job |
+| `PRODUCTION_DEPLOY_ENABLED` | `false` (kind-only); `true` + cloud `KUBE_CONFIG` for prod |
 | `STAGING_SELF_CONTAINED` | `true` → in-cluster DB URL |
 | `DEPLOY_RUNNER` | `self-hosted` → kind/Mac deploy (bkz. [[GitHub-Actions-Kind-Runner]]) |
 
