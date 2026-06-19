@@ -109,12 +109,13 @@ class AlertListener:
     async def start(self) -> None:
         if self._running:
             return
-        if settings.investigation_worker_mode == "external":
-            logger.info("Investigation worker external — agent will not poll Postgres jobs")
-            return
         self._running = True
+        if settings.investigation_worker_mode == "external":
+            logger.info("External worker mode — forwarding pending jobs to RabbitMQ")
+            self._task = asyncio.create_task(self._external_forward_loop())
+            return
         self._task = asyncio.create_task(self._loop())
-        logger.info("Alert listener started")
+        logger.info("Alert listener started (embedded)")
 
     async def stop(self) -> None:
         self._running = False
@@ -154,6 +155,19 @@ class AlertListener:
                         )
             except Exception as e:
                 logger.exception("Alert listener error: %s", e)
+            await asyncio.sleep(self.interval)
+
+    async def _external_forward_loop(self) -> None:
+        """Republish pending jobs to RabbitMQ for the external worker."""
+        while self._running:
+            try:
+                jobs = await poll_pending_jobs()
+                for job in jobs:
+                    await publish_investigation_job(
+                        str(job.id), str(job.tenant_id), job.alert_id
+                    )
+            except Exception as e:
+                logger.exception("External job forwarder error: %s", e)
             await asyncio.sleep(self.interval)
 
 

@@ -21,8 +21,21 @@ INVESTIGATION_QUEUE = "investigation.requested"
 
 async def process_job(job_id: str, tenant_id: str, alert_id: str) -> None:
     from app.agents.graph import run_investigation
-    from app.db.postgres import InvestigationStatus
+    from app.db.postgres import InvestigationJob, InvestigationStatus
     from app.pipeline.alert_listener import update_job_status
+    from sqlalchemy import select
+    from app.db.postgres import async_session
+
+    from uuid import UUID
+
+    async with async_session() as session:
+        result = await session.execute(
+            select(InvestigationJob).where(InvestigationJob.id == UUID(job_id))
+        )
+        job = result.scalar_one_or_none()
+        if not job or job.status != InvestigationStatus.PENDING:
+            logger.info("Skip job %s — already claimed or missing", job_id)
+            return
 
     await update_job_status(job_id, InvestigationStatus.RUNNING)
     try:

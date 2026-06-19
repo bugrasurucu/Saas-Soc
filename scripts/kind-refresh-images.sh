@@ -9,6 +9,11 @@ CLUSTER="${KIND_CLUSTER:-saassoc}"
 NS="${K8S_NAMESPACE:-saassoc-staging}"
 PREFIX="ghcr.io/bugrasurucu"
 TAG="${IMAGE_TAG:-latest}"
+LOAD_ONLY=false
+
+if [[ "${1:-}" == "--load-only" ]]; then
+  LOAD_ONLY=true
+fi
 
 IMAGES=(
   "$PREFIX/saassoc-agent:$TAG"
@@ -43,6 +48,11 @@ for img in "${IMAGES[@]}"; do
 done
 
 kind load docker-image "${IMAGES[@]}" --name "$CLUSTER"
+
+if [[ "$LOAD_ONLY" == "true" ]]; then
+  echo "Images loaded on kind cluster $CLUSTER (tag=$TAG, no rollout)"
+  exit 0
+fi
 
 kubectl -n "$NS" rollout restart deployment/agent deployment/web deployment/worker
 kubectl -n "$NS" rollout status deployment/agent --timeout=180s
