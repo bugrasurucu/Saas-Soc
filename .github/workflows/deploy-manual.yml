@@ -24,9 +24,9 @@ env:
   IMAGE_PREFIX: ghcr.io/bugrasurucu
 
 jobs:
+  # Production requires cloud KUBE_CONFIG; kind uses self-hosted for staging only.
   deploy:
     name: Deploy ${{ inputs.environment }}
-  # Production requires cloud cluster; kind staging uses self-hosted runner.
     if: inputs.environment != 'production' || vars.PRODUCTION_DEPLOY_ENABLED == 'true'
     runs-on: ${{ inputs.environment == 'production' && 'ubuntu-latest' || (vars.DEPLOY_RUNNER || 'ubuntu-latest') }}
     environment: ${{ inputs.environment }}
