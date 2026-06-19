@@ -79,6 +79,20 @@ https://github.com/bugrasurucu/Saas-Soc/wiki/_new
 
 Script artık her zaman in-cluster DNS kullanır (`postgres:5432`).
 
+## Kind ingress / staging.app.saassoc.io açılmıyor
+
+| Belirti | Çözüm |
+|---------|-------|
+| Domain çözülmüyor | `/etc/hosts`: `127.0.0.1 staging.app.saassoc.io` |
+| Port 80 timeout | Port-forward **8080** — URL: `http://staging.app.saassoc.io:8080` |
+| Hosts istemiyorum | `http://localhost:8080` (ingress `localhost` host) |
+| `127.0.0.1:8080` 404 | Ingress IP host desteklemez — `localhost:8080` veya `:3002` kullan |
+| Port-forward düştü | Pod rollout sonrası normal — `./scripts/port-forward-staging.sh` |
+
+## Port-forward lost connection to pod
+
+Deploy sonrası pod yenilenir; kubectl port-forward kopar. Script'i yeniden çalıştır.
+
 `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` + `CLERK_SECRET_KEY` + tenant provision.
 
 ## Daha fazla

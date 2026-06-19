@@ -20,13 +20,16 @@ kind create cluster --name saassoc
 ## Erişim
 
 ```bash
-# Kolay yol
 ./scripts/port-forward-staging.sh
-# → http://localhost:3000
+# → http://localhost:8080/        (ingress, /etc/hosts gerekmez)
+# → http://127.0.0.1:3002/        (web svc)
+# → http://127.0.0.1:8001/health   (agent)
+```
 
-# Ingress
-kubectl -n ingress-nginx port-forward svc/ingress-nginx-controller 8080:80
-curl -H 'Host: staging.app.saassoc.io' http://127.0.0.1:8080/
+`staging.app.saassoc.io:8080` için bir kez:
+
+```bash
+sudo sh -c 'echo "127.0.0.1 staging.app.saassoc.io staging.ingest.saassoc.io" >> /etc/hosts'
 ```
 
 `./scripts/local-staging-access.sh` — pod durumu + notlar.
@@ -55,7 +58,8 @@ Kustomize `configMapGenerator`:
 
 | Host | Servis |
 |------|--------|
-| `staging.app.saassoc.io` | web + `/api/agent` |
+| `localhost` | web + `/api/agent` (kind local → `http://localhost:8080`) |
+| `staging.app.saassoc.io` | web + `/api/agent` (+ `/etc/hosts`) |
 | `staging.ingest.saassoc.io` | vector :9001 |
 
 Overlay: `infra/k8s/overlays/staging/`

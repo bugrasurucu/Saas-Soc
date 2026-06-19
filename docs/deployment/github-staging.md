@@ -39,16 +39,13 @@ chmod +x scripts/k8s-prepare-staging.sh scripts/port-forward-staging.sh
 ### Erişim
 
 ```bash
-# En kolay: web + agent port-forward
 ./scripts/port-forward-staging.sh
-# → http://localhost:3000
-
-# Ingress (Host header ile)
-kubectl -n ingress-nginx port-forward svc/ingress-nginx-controller 8080:80
-curl -H 'Host: staging.app.saassoc.io' http://127.0.0.1:8080/
+# → http://localhost:8080/       (ingress, /etc/hosts gerekmez)
+# → http://127.0.0.1:3002/       (web svc)
+# → http://127.0.0.1:8001/health (agent)
 ```
 
-`./scripts/local-staging-access.sh` — pod durumu ve hosts/port notları.
+`staging.app.saassoc.io:8080` için `/etc/hosts` satırı gerekir — bkz. `./scripts/local-staging-access.sh`.
 
 ## Wiki senkron
 
