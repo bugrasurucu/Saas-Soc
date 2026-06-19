@@ -26,6 +26,7 @@ ghcr.io/bugrasurucu/saassoc-worker:latest
 |----------|----------|
 | `K8S_DEPLOY_ENABLED` | `true` → CD deploy job |
 | `STAGING_SELF_CONTAINED` | `true` → in-cluster DB URL |
+| `DEPLOY_RUNNER` | `self-hosted` → kind/Mac deploy (bkz. [[GitHub-Actions-Kind-Runner]]) |
 
 Secret: `KUBE_CONFIG` (base64 kubeconfig) — **cloud cluster veya self-hosted runner** gerekir.
 

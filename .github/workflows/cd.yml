@@ -64,7 +64,7 @@ jobs:
   deploy-staging:
     name: Deploy staging
     needs: build-and-push
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.DEPLOY_RUNNER || 'ubuntu-latest' }}
     environment: staging
     if: github.ref == 'refs/heads/main' && vars.K8S_DEPLOY_ENABLED == 'true'
     steps:
@@ -131,7 +131,7 @@ jobs:
   deploy-production:
     name: Deploy production
     needs: [build-and-push, deploy-staging]
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.DEPLOY_RUNNER || 'ubuntu-latest' }}
     environment: production
     if: github.ref == 'refs/heads/main' && vars.K8S_DEPLOY_ENABLED == 'true'
     steps:

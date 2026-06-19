@@ -34,6 +34,7 @@ Autonomous MSSP SOC platform — architecture, deployment, and operations.
 ## How-to
 
 - **[GitHub full access setup](how-to/github-full-access.md)** — PAT, environments, agent permissions
+- **[Self-hosted runner + kind](how-to/self-hosted-runner-kind.md)** — GitHub Actions → local cluster
 
 ## Security & compliance
 

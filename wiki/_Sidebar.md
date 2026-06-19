@@ -21,6 +21,7 @@
 ### DevOps
 - [[CI-CD-and-Deploy]]
 - [[GitHub-Staging]]
+- [[GitHub-Actions-Kind-Runner]]
 - [[Production-Deploy]]
 - [[Kubernetes]]
 - [[GitHub-Setup]]
