@@ -64,7 +64,7 @@ jobs:
           python-version: "3.12"
       - run: |
           pip install -r apps/agent/requirements.txt -r apps/worker/requirements.txt
-          PYTHONPATH=apps/agent python -c "import worker.main"
+          cd apps/worker && PYTHONPATH=../agent python -c "import worker.main"
 
   web-build:
     name: Web build

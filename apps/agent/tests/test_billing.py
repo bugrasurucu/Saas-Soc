@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 from unittest.mock import patch
+import uuid
 
 from app.billing.service import PLAN_QUOTAS, quota_for_price_id, sync_stripe_billing
 from app.config import settings
@@ -18,8 +19,9 @@ class TestQuotaMapping:
 
 @pytest.mark.asyncio
 async def test_sync_idempotent():
+    event_id = f"evt_test_{uuid.uuid4().hex}"
     payload = {
-        "event_id": "evt_test_duplicate",
+        "event_id": event_id,
         "event_type": "customer.subscription.updated",
         "tenant_id": settings.demo_tenant_id,
         "stripe_customer_id": "cus_test",
