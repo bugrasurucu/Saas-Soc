@@ -2,10 +2,13 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: saassoc
+  annotations:
+    # Accept Host: 127.0.0.1 when port-forwarding ingress to :8080
+    nginx.ingress.kubernetes.io/server-alias: "127.0.0.1"
 spec:
   ingressClassName: nginx
   rules:
-  # Local kind: port-forward ingress to :8080, no /etc/hosts required
+  # Local kind: port-forward ingress to :8080 (localhost + 127.0.0.1 via server-alias)
     - host: localhost
       http:
         paths:

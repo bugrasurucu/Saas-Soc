@@ -25,4 +25,12 @@ stop_one ingress "${STAGING_INGRESS_PORT:-8080}"
 stop_one web "${STAGING_WEB_PORT:-3002}"
 stop_one agent "${STAGING_AGENT_PORT:-8001}"
 
-echo "Done. (Other kubectl port-forward processes may still run.)"
+# Foreground ./scripts/port-forward-staging.sh does not write PID files — free known ports.
+for port in "${STAGING_INGRESS_PORT:-8080}" "${STAGING_WEB_PORT:-3002}" "${STAGING_AGENT_PORT:-8001}"; do
+  if lsof -nP -iTCP:"$port" -sTCP:LISTEN -t >/dev/null 2>&1; then
+    lsof -nP -iTCP:"$port" -sTCP:LISTEN -t | xargs kill 2>/dev/null || true
+    echo "Stopped listener on :$port"
+  fi
+done
+
+echo "Done."
