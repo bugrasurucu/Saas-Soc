@@ -39,6 +39,8 @@ kubectl -n "$NS" create secret generic saassoc-secrets \
   --from-literal=INVESTIGATION_WORKER_MODE="${INVESTIGATION_WORKER_MODE:-external}" \
   --from-literal=ANTHROPIC_API_KEY="${ANTHROPIC_API_KEY:-}" \
   --from-literal=CLERK_SECRET_KEY="${CLERK_SECRET_KEY:-}" \
+  --from-literal=NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:-}" \
+  --from-literal=NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}" \
   --from-literal=STRIPE_SECRET_KEY="${STRIPE_SECRET_KEY:-}" \
   --from-literal=AGENT_API_KEY="${AGENT_API_KEY:-dev-local-key}" \
   --from-literal=BILLING_WEBHOOK_SECRET="${BILLING_WEBHOOK_SECRET:-local-webhook-secret}" \

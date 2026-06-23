@@ -20,17 +20,38 @@ kind create cluster --name saassoc
 ## Erişim
 
 ```bash
-./scripts/staging-connect.sh    # background tunnels (önerilen)
-# veya ./scripts/port-forward-staging.sh   # foreground
+./scripts/port-forward-staging.sh   # terminal açık kalsın (önerilen)
+# veya
+./scripts/staging-connect.sh        # arka plan; deploy sonrası yeniden çalıştır
 ```
 
 | URL | Açıklama |
 |-----|----------|
-| http://localhost:8080 | Ingress → web + `/api/agent` |
-| http://127.0.0.1:3002 | Web service doğrudan |
-| http://127.0.0.1:8001/health | Agent |
+| http://localhost:8080/sign-in | Clerk giriş (ingress) |
+| http://localhost:8080/dashboard | Dashboard (auth gerekli) |
+| http://127.0.0.1:3002/sign-in | Web doğrudan |
+| http://127.0.0.1:8001/health | Agent health |
+
+**Not:** Port-forward pod restart / Docker sleep sonrası ölür → `connection refused` normal; script'i tekrar çalıştır.
 
 `staging.app.saassoc.io:8080` için `/etc/hosts` gerekir — bkz. `./scripts/local-staging-access.sh`.
+
+## CD build secret'ları
+
+`build-and-push` job **`environment: staging`** kullanır — `NEXT_PUBLIC_CLERK_*` / Stripe publishable key'ler **staging environment** secret'larından image'a gömülür (repo-level secret yetmez).
+
+## CD deploy sıkışırsa
+
+1. Self-hosted runner online mı: `./scripts/start-actions-runner.sh`
+2. Runner durumu: `gh api repos/bugrasurucu/Saas-Soc/actions/runners`
+3. Local fallback (image + migration):
+
+```bash
+./scripts/staging-local-deploy.sh
+./scripts/port-forward-staging.sh
+```
+
+Deploy job `queued` kalıyorsa stuck run'ı cancel edip CD'yi yeniden tetikle.
 
 ## GitHub variables
 

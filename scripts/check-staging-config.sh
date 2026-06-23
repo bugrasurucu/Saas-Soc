@@ -39,7 +39,7 @@ check_var ANTHROPIC_API_KEY
 echo ""
 echo "=== Staging secret ($NS/$SECRET) ==="
 if kubectl --context "$CTX" -n "$NS" get secret "$SECRET" &>/dev/null; then
-  for key in CLERK_SECRET_KEY STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET STRIPE_STARTER_PRICE_ID ANTHROPIC_API_KEY; do
+  for key in CLERK_SECRET_KEY NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET STRIPE_STARTER_PRICE_ID ANTHROPIC_API_KEY AGENT_API_KEY; do
     val="$(kubectl --context "$CTX" -n "$NS" get secret "$SECRET" -o "jsonpath={.data.$key}" 2>/dev/null | base64 -d 2>/dev/null || true)"
     if [[ -n "$val" ]]; then
       echo "  ✓ $key"
