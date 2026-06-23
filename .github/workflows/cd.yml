@@ -17,6 +17,7 @@ jobs:
   build-and-push:
     name: Build & push images
     runs-on: ubuntu-latest
+    environment: staging
     outputs:
       image_tag: ${{ github.sha }}
     steps:
