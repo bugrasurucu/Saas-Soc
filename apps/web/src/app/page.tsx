@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { auth } from "@clerk/nextjs/server";
 import { LandingPage } from "@/components/landing/LandingPage";
 import { isClerkEnabled } from "@/lib/clerk-config";
 
@@ -13,11 +14,17 @@ export const metadata: Metadata = {
   },
 };
 
-const clerkEnabled = isClerkEnabled();
+export const dynamic = "force-dynamic";
 
-export default function Home() {
-  if (!clerkEnabled) {
+export default async function Home() {
+  if (!isClerkEnabled()) {
     redirect("/dashboard");
   }
+
+  const { userId } = await auth();
+  if (userId) {
+    redirect("/dashboard");
+  }
+
   return <LandingPage />;
 }
