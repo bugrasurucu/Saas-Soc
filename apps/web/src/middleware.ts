@@ -10,15 +10,33 @@ const isPublicRoute = createRouteMatcher([
 ]);
 const isProtectedRoute = createRouteMatcher(["/dashboard(.*)", "/onboarding(.*)"]);
 
+function externalReturnUrl(req: NextRequest): string {
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  const proto = req.headers.get("x-forwarded-proto") ?? "http";
+  if (host) {
+    return `${proto}://${host}${req.nextUrl.pathname}${req.nextUrl.search}`;
+  }
+  return req.url;
+}
+
 const clerkEnabled = Boolean(
   process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY,
 );
 
-const protectedMiddleware = clerkMiddleware(async (auth, req) => {
-  if (isProtectedRoute(req) && !isPublicRoute(req)) {
-    await auth().protect();
-  }
-});
+const protectedMiddleware = clerkMiddleware(
+  async (auth, req) => {
+    if (isProtectedRoute(req) && !isPublicRoute(req)) {
+      const { userId } = await auth();
+      if (!userId) {
+        return auth().redirectToSignIn({ returnBackUrl: externalReturnUrl(req) });
+      }
+    }
+  },
+  {
+    signInUrl: "/sign-in",
+    signUpUrl: "/sign-up",
+  },
+);
 
 export default function middleware(req: NextRequest, event: NextFetchEvent) {
   if (!clerkEnabled) {

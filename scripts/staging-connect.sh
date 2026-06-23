@@ -33,7 +33,8 @@ free_port() {
 }
 
 start_pf() {
-  local name="$1" port="$2" health_url="$3" cmd="$4"
+  local name="$1" port="$2" health_url="$3"
+  shift 3
   if port_listening "$port" && health_ok "$health_url"; then
     echo "  ✓ $name :$port"
     return 0
@@ -43,11 +44,13 @@ start_pf() {
     free_port "$port"
   fi
   rm -f "$PID_DIR/$name.pid" "$PID_DIR/$name.log"
-  nohup bash -c "$cmd" >"$PID_DIR/$name.log" 2>&1 &
-  echo $! >"$PID_DIR/$name.pid"
+  nohup "$@" >>"$PID_DIR/$name.log" 2>&1 &
+  local pid=$!
+  disown "$pid" 2>/dev/null || true
+  echo "$pid" >"$PID_DIR/$name.pid"
   for _ in $(seq 1 25); do
     if port_listening "$port" && health_ok "$health_url"; then
-      echo "  ✓ $name :$port (pid $(cat "$PID_DIR/$name.pid"))"
+      echo "  ✓ $name :$port (pid $pid)"
       return 0
     fi
 
@@ -58,17 +61,20 @@ start_pf() {
 }
 
 echo "=== Saas-Soc staging connect ==="
-start_pf ingress "$INGRESS_PORT" "http://localhost:${INGRESS_PORT}/" \
-  "kubectl -n ingress-nginx port-forward svc/ingress-nginx-controller ${INGRESS_PORT}:80"
-start_pf web "$WEB_PORT" "http://127.0.0.1:${WEB_PORT}/" \
-  "kubectl -n saassoc-staging port-forward svc/web ${WEB_PORT}:80"
+start_pf ingress "$INGRESS_PORT" "http://localhost:${INGRESS_PORT}/sign-in" \
+  kubectl -n ingress-nginx port-forward svc/ingress-nginx-controller "${INGRESS_PORT}:80"
+start_pf web "$WEB_PORT" "http://127.0.0.1:${WEB_PORT}/sign-in" \
+  kubectl -n saassoc-staging port-forward svc/web "${WEB_PORT}:80"
 start_pf agent "$AGENT_PF_PORT" "http://127.0.0.1:${AGENT_PF_PORT}/health" \
-  "kubectl -n saassoc-staging port-forward svc/agent ${AGENT_PF_PORT}:8000"
+  kubectl -n saassoc-staging port-forward svc/agent "${AGENT_PF_PORT}:8000"
 
 echo ""
 echo "URLs:"
-echo "  http://localhost:${INGRESS_PORT}/"
-echo "  http://127.0.0.1:${WEB_PORT}/"
+echo "  http://localhost:${INGRESS_PORT}/sign-in"
+echo "  http://localhost:${INGRESS_PORT}/dashboard"
+echo "  http://127.0.0.1:${WEB_PORT}/sign-in"
 echo "  http://127.0.0.1:${AGENT_PF_PORT}/health"
 echo ""
+echo "If the browser shows connection refused, run this script again."
+echo "Foreground (terminal must stay open): ./scripts/port-forward-staging.sh"
 echo "Stop: ./scripts/staging-disconnect.sh"
