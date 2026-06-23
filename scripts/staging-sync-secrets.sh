@@ -31,6 +31,7 @@ kubectl -n "$NS" create secret generic saassoc-secrets \
   --from-literal=RABBITMQ_URL="amqp://saassoc:saassoc_dev@rabbitmq:5672/" \
   --from-literal=ANTHROPIC_API_KEY="${ANTHROPIC_API_KEY:-}" \
   --from-literal=CLERK_SECRET_KEY="${CLERK_SECRET_KEY:-}" \
+  --from-literal=CLERK_PUBLISHABLE_KEY="${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:-${CLERK_PUBLISHABLE_KEY:-}}" \
   --from-literal=NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:-}" \
   --from-literal=NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}" \
   --from-literal=STRIPE_SECRET_KEY="${STRIPE_SECRET_KEY:-}" \

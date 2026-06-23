@@ -131,7 +131,7 @@ export function AppShell({
               {tenant?.tenantName ?? "Demo MSSP"} · {tenant?.userName ?? "admin"}
             </p>
           </div>
-          <ClerkUserMenu />
+          <ClerkUserMenu enabled={tenant?.clerkEnabled} />
           <ThemeToggle />
         </header>
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { ClerkProvider } from "@clerk/nextjs";
 import { cn } from "@/lib/utils";
+import { clerkPublishableKey, isClerkEnabled } from "@/lib/clerk-config";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
@@ -29,25 +30,22 @@ export const metadata: Metadata = {
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const clerkEnabled = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
+  const publishableKey = clerkPublishableKey();
+  const clerkEnabled = isClerkEnabled();
 
-  const content = (
+  const inner = clerkEnabled ? (
+    <ClerkProvider publishableKey={publishableKey}>{children}</ClerkProvider>
+  ) : (
+    children
+  );
+
+  return (
     <html lang="en" suppressHydrationWarning className={cn(geistSans.variable, geistMono.variable)}>
       <body className="min-h-screen font-sans antialiased">
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
-          <TooltipProvider>{children}</TooltipProvider>
+          <TooltipProvider>{inner}</TooltipProvider>
         </ThemeProvider>
       </body>
     </html>
-  );
-
-  if (!clerkEnabled) {
-    return content;
-  }
-
-  return (
-    <ClerkProvider publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}>
-      {content}
-    </ClerkProvider>
   );
 }

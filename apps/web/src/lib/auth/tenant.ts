@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { auth, currentUser } from "@clerk/nextjs/server";
+import { isClerkEnabled } from "@/lib/clerk-config";
 import { DEMO_TENANT_ID } from "@/lib/plans";
 import { getDb } from "@/db";
 import { tenants } from "@/db/schema";
@@ -56,9 +57,7 @@ async function provisionViaAgent(body: Record<string, string>): Promise<TenantCo
 }
 
 export async function getTenantContext(): Promise<TenantContext> {
-  const clerkEnabled = Boolean(
-    process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY,
-  );
+  const clerkEnabled = isClerkEnabled();
   if (!clerkEnabled) {
     return DEMO_CONTEXT;
   }

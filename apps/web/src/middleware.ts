@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextFetchEvent, NextRequest } from "next/server";
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { clerkPublishableKey, isClerkEnabled } from "@/lib/clerk-config";
 
 const isPublicRoute = createRouteMatcher([
   "/",
@@ -19,9 +20,9 @@ function externalReturnUrl(req: NextRequest): string {
   return req.url;
 }
 
-const clerkEnabled = Boolean(
-  process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY,
-);
+const publishableKey = clerkPublishableKey();
+// Edge middleware only sees env vars available when the bundle loads; pass key explicitly.
+const clerkEnabled = isClerkEnabled() && Boolean(publishableKey);
 
 const protectedMiddleware = clerkMiddleware(
   async (auth, req) => {
@@ -35,6 +36,7 @@ const protectedMiddleware = clerkMiddleware(
   {
     signInUrl: "/sign-in",
     signUpUrl: "/sign-up",
+    publishableKey,
   },
 );
 

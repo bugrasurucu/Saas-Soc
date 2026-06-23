@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { LandingPage } from "@/components/landing/LandingPage";
+import { isClerkEnabled } from "@/lib/clerk-config";
 
 export const metadata: Metadata = {
   title: "Saas-Soc — Autonomous SOC investigations for MSSPs",
@@ -12,9 +13,7 @@ export const metadata: Metadata = {
   },
 };
 
-const clerkEnabled = Boolean(
-  process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY,
-);
+const clerkEnabled = isClerkEnabled();
 
 export default function Home() {
   if (!clerkEnabled) {
